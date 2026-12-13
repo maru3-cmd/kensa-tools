@@ -64,6 +64,16 @@
     margin-bottom:10px;display:flex;align-items:center;gap:6px;
   }
   .card h2::before{content:'';width:4px;height:14px;background:var(--ink);border-radius:2px}
+  /* v183：2つの段階を色の帯で分ける（番号は入力欄の黒丸だけに使う） */
+  .card.stepA{border:2px solid var(--ink);padding-top:0;overflow:hidden}
+  .card.stepB{border:2px solid #2E6B4F;padding-top:0;overflow:hidden}
+  .card.stepA>h2,.card.stepB>h2{margin:0 -12px 12px;padding:11px 12px;font-size:15px;letter-spacing:.04em;color:#fff;gap:8px}
+  .card.stepA>h2{background:var(--ink)}
+  .card.stepB>h2{background:#2E6B4F}
+  .card.stepA>h2::before,.card.stepB>h2::before{display:none}
+  .card .stp{flex:none;font-size:11px;font-weight:700;letter-spacing:.08em;background:rgba(255,255,255,.2);border-radius:10px;padding:2px 9px}
+  .card.stepB .seg button.on{background:#2E6B4F}
+  .card.stepB .addbtn{background:#2E6B4F}
 
   .row{
     display:grid;grid-template-columns:26px 1fr 110px 30px;
@@ -255,10 +265,10 @@
   <div class="gb">
     <h4>使い方</h4>
     <ol>
-      <li><b>① 単重</b>：サンプル（<b>何個で何g</b>）を量って入れます。はかりに直接のせるか、容器をのせて0点（風袋ボタン）にしてから量れば、表示値をそのまま入れられます。</li>
-      <li><b>② 箱の重さ</b>：空の箱・容器の重さ（風袋）を入れます。<b>量るたびに1回だけ引きます。</b>サンプルの個数とは関係ありません。</li>
-      <li><b>③ 箱ごと量る</b>：中身ごと量った表示値を入れて「追加」。<b>その箱の個数</b>が出て、何箱でも<b>合計</b>していきます（この端末内に保存）。</li>
-      <li>サンプルも箱に入れて量ったときだけ、①で「②の箱に入れて」を選びます（サンプルからも箱の重さを引きます）。</li>
+      <li><b>まず｜サンプルで単重を出す</b>：サンプル（<b>何個で何g</b>）を量って入れます。はかりに直接のせるか、容器をのせて0点（風袋ボタン）にしてから量れば、表示値をそのまま入れられます。</li>
+      <li><b>つぎに｜箱ごとに量って数える</b>：はじめに、空の箱・容器の重さ（風袋）を入れます。<b>量るたびに1回だけ引きます。</b>サンプルの個数とは関係ありません。</li>
+      <li>続けて、箱ごと中身ごと量った表示値を入れて「追加」。<b>その箱の個数</b>が出て、何箱でも<b>合計</b>していきます（この端末内に保存）。</li>
+      <li>サンプルも箱に入れたまま量ったときだけ、サンプルの量り方で「<b>箱に入れたまま量った</b>」を選びます（サンプルからも箱の重さを引きます）。</li>
     </ol>
     <div class="src">
       <b>計算のしかた</b><br>
@@ -333,8 +343,8 @@
   </div>
 
   <!-- 設定 -->
-  <div class="card">
-    <h2>① 単重を出す（サンプル）</h2>
+  <div class="card stepA">
+    <h2><span class="stp">まず</span>サンプルで単重を出す</h2>
     <div class="row">
       <span class="badge">1</span>
       <label for="sN">サンプル個数<small>数えて載せた個数</small></label>
@@ -349,10 +359,10 @@
     </div>
     <div class="seghead">サンプルの量り方</div>
     <div class="seg" role="group" aria-label="サンプルの量り方">
-      <button type="button" id="sDirect" class="on">はかりに直接</button>
-      <button type="button" id="sInBox">②の箱に入れて</button>
+      <button type="button" id="sDirect" class="on">はかりに直接のせた</button>
+      <button type="button" id="sInBox">箱に入れたまま量った</button>
     </div>
-    <div class="cardnote" style="margin:4px 0 0">容器をのせて0点（風袋ボタン）にしてから量ったときも「はかりに直接」です。</div>
+    <div class="cardnote" style="margin:4px 0 0">容器をのせて0点（風袋ボタン）にしてから量ったときも「はかりに直接のせた」です。箱の重さを引くのは「箱に入れたまま量った」のときだけです。</div>
     <div class="unitline">
       <span class="lab">単重(1個あたり)</span>
       <span><b id="unitOut">―</b> <span class="unit">g/個</span></span>
@@ -361,8 +371,8 @@
   </div>
 
   <!-- 箱ごとの計量 -->
-  <div class="card">
-    <h2>② 箱ごとに量る</h2>
+  <div class="card stepB">
+    <h2><span class="stp">つぎに</span>箱ごとに量って数える</h2>
     <div class="cardnote">中身ごと量って「追加」。箱の重さは<b>量るたびに1回だけ</b>引きます。小分けで量るときも同じです。</div>
     <div class="row">
       <span class="badge">3</span>
@@ -460,7 +470,7 @@
       var s=JSON.parse(raw);
       if(s&&typeof s==='object'&&Array.isArray(s.batches)){
         /* v182：前の版の記録は「サンプルと小分けで同じ容器」の前提で風袋をサンプルにも引いていた。
-           答えが変わらないよう、風袋が入っていれば「②の箱に入れて」として読み込む。 */
+           答えが変わらないよう、風袋が入っていれば「箱に入れたまま量った」として読み込む。 */
         if(s.v!==2){ s.sameT=(num(s.tare)>0); s.v=2; }
         state=s;
         if(state.date!==today()&&(state.batches.length>0)){
@@ -481,7 +491,7 @@
           正: 単重  2.5000g/個 → 100個
      ★サンプルと小分けは<同じ容器>を使う前提。容器が違うなら風袋も別になる。
      ★v182：現場では「サンプルは直接量る／箱ごと中身ごと量る」がほとんど。風袋（箱の重さ）は
-       量った1回ごとにだけ引き、サンプルからは「②の箱に入れて」を選んだときだけ引く。 */
+       量った1回ごとにだけ引き、サンプルからは「箱に入れたまま量った」を選んだときだけ引く（v183 でボタンの名前を変えた）。 */
   function sampleTare(){ return state.sameT? tareG() : 0; }
   function unitW(){
     var n=num(state.n), g=num(state.g), t=sampleTare();
@@ -493,7 +503,7 @@
     var n=num(state.n), g=num(state.g), t=sampleTare();
     if(!(n>0)||!Number.isInteger(n))return 'サンプル個数を整数で入れてください';
     if(!(g>0))return 'サンプルの重さ（はかりの表示値）を入れてください';
-    if(g<=t)return 'サンプルの重さが箱の重さ以下です。箱ごとの表示値を入れるか、量り方を「はかりに直接」にしてください（箱の重さ '+fmtG(t)+' g）';
+    if(g<=t)return 'サンプルの重さが箱の重さ以下です。箱ごとの表示値を入れるか、サンプルの量り方を「はかりに直接のせた」にしてください（箱の重さ '+fmtG(t)+' g）';
     return '';
   }
   function tareG(){
