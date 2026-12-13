@@ -1,0 +1,2530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1F3341">
+<meta name="description" content="三針法でねじの有効径を出す。E = M − A。ねじの呼びを選ぶと d と P が入り、針の径から A を計算、または与えられた A をそのまま使う。M は5か所まで平均（下3桁だけでも入る）。基準の有効径と読みの目安、使うマイクロメータ、針の太さの目安とよく使う三針、図面・成績書の上限と下限で合否と M の範囲。なぜ三針法か・用意するもの・三針の太さと長さ・測り方・技能検定の解説付き。計算は端末内で完結します。">
+<title>三針法（ねじの有効径） | 検査計算ツール</title>
+<style>
+  :root{
+    --paper:#F2F4F5;
+    --sheet:#FFFFFF;
+    --ink:#1F3341;
+    --line:#8FA2AF;
+    --red:#D63426;
+    --dro-bg:#15181A;
+    --dro-red:#FF5A48;
+    --dro-dim:#9FB0B8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;
+    background:var(--paper);color:var(--ink);
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+    padding:0 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  .wrap{width:100%;max-width:480px}
+
+  header{display:flex;align-items:baseline;justify-content:space-between;padding:14px 2px 10px}
+  header h1{font-size:16px;font-weight:700;letter-spacing:.04em}
+  header h1 small{display:block;font-size:11px;font-weight:400;color:#5B707E;letter-spacing:.08em;margin-top:2px}
+  header a{font-size:12px;color:#5B707E;text-decoration:none}
+
+  .sheet{background:var(--sheet);border:2px solid var(--ink);padding:5px}
+  .sheet-inner{border:1px solid var(--ink)}
+  .sheet svg{display:block;width:100%;height:auto}
+  .titleblock{display:flex;border-top:1px solid var(--ink);font-size:9px;letter-spacing:.06em}
+  .titleblock div{padding:3px 8px;border-right:1px solid var(--ink)}
+  .titleblock div:last-child{border-right:none;margin-left:auto}
+  .titleblock b{font-weight:700}
+
+  .inputs{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .row{
+    display:grid;grid-template-columns:26px 1fr 120px 34px;
+    align-items:center;gap:8px;
+    background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;
+    padding:10px 12px;
+  }
+  .badge{
+    width:22px;height:22px;border-radius:50%;
+    background:var(--ink);color:#fff;font-size:12px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .row label{font-size:13px;font-weight:600}
+  .row label small{display:block;font-size:10px;font-weight:400;color:#5B707E}
+  .row input{
+    width:100%;font-size:20px;font-weight:600;text-align:right;
+    font-variant-numeric:tabular-nums;
+    border:none;border-bottom:2px solid var(--ink);
+    background:transparent;color:var(--ink);
+    padding:2px 4px;border-radius:0;outline:none;
+  }
+  .row input:focus{border-bottom-color:var(--red)}
+  .row input.computed{color:var(--red)}
+  .unit{font-size:12px;color:#5B707E}
+  .k-wrap{display:flex;align-items:center;gap:6px}
+  .autoBtn{
+    flex:none;font-size:11px;font-weight:700;padding:6px 10px;
+    border:1.5px solid var(--ink);border-radius:7px;
+    background:var(--sheet);color:var(--ink);
+  }
+  .autoBtn.on{background:var(--ink);color:#fff}
+
+  .dro{
+    margin-top:16px;background:var(--dro-bg);border-radius:12px;
+    padding:16px 18px 12px;box-shadow:inset 0 2px 8px rgba(0,0,0,.5);
+  }
+  .dro-line{display:flex;align-items:baseline;gap:10px;justify-content:flex-end}
+  .dro-label{color:#7d8a91;font-size:14px;font-weight:700;letter-spacing:.1em}
+  .dro-val{
+    font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:38px;font-weight:600;color:var(--dro-red);
+    text-shadow:0 0 10px rgba(255,90,72,.35);letter-spacing:.02em;
+  }
+  .dro-unit{color:#7d8a91;font-size:14px;font-weight:600}
+  .dro-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;
+    border-top:1px solid #2a3034;margin-top:12px;padding-top:10px;
+  }
+  .cellv{display:flex;flex-direction:column;align-items:flex-end;padding:4px 8px;border-radius:8px}
+  .cellv:active{background:#1e2327}
+  .cellv .k{color:#7d8a91;font-size:11px;font-weight:700;letter-spacing:.06em;align-self:flex-start}
+  .cellv .v{
+    font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:18px;font-weight:600;color:var(--dro-dim);letter-spacing:.01em;
+  }
+  .cellv .s{color:#5d6a71;font-size:10px}
+  .dro-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:10px;border-top:1px solid #2a3034;padding-top:9px;gap:8px;
+  }
+  .statusTxt{color:#5d6a71;font-size:11px;letter-spacing:.02em}
+  .statusTxt.err{color:#FF8A7E}
+
+  footer{margin-top:18px;font-size:11px;color:#5B707E;line-height:1.7;text-align:center;letter-spacing:.03em}
+  /* ── 使い方ガイド（全ツール共通） ── */
+  .guide{background:#FFFFFF;border:1px solid #D5DDE2;border-radius:12px;margin:0 0 12px;overflow:hidden}
+  .guide>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:12px;font-weight:700;color:#5B707E;letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+  .guide>summary::-webkit-details-marker{display:none}
+  .guide>summary::before{content:"?";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1F3341;color:#fff;font-size:11px;font-weight:700;flex:none}
+  .guide[open]>summary{border-bottom:1px solid #E3E9EC}
+  .guide .gb{padding:2px 14px 14px}
+  .guide .gb h4{font-size:11px;letter-spacing:.07em;color:#5B707E;font-weight:700;margin:13px 0 6px}
+  .guide .gb ol{margin:0;padding-left:1.2em;font-size:11.5px;line-height:1.75;color:#1F3341}
+  .guide .gb ol b{color:#1F3341}
+  .guide .gx{border-top:1px dashed #E3E9EC;margin-top:11px;padding-top:8px}
+  .guide .gx h4{margin-top:6px}
+  .guide .gxin{display:flex;gap:12px;align-items:flex-start;margin-top:4px}
+  .guide .gfig{flex:none}
+  .guide .gfig svg{width:112px;height:112px;display:block;background:#FBFCFC;border:1px solid #EDF1F3;border-radius:8px}
+  .guide .gtxt{flex:1;font-size:11.5px;line-height:1.6;color:#1F3341}
+  .guide .gtxt p{margin:0 0 7px}
+  .guide .gset{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#F2F6F8;border:1px solid #E3E9EC;border-radius:6px;padding:6px 8px;color:#3A5060;line-height:1.5}
+  .guide .gread b{color:#D63426}
+  .guide .gbtn{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;font:inherit;font-size:11.5px;font-weight:600;border:1px solid #1F3341;border-radius:6px;background:#fff;color:#1F3341;cursor:pointer;margin-top:2px}
+  .guide .gbtn:active{transform:translateY(1px)}
+  @media(max-width:360px){.guide .gxin{flex-direction:column}.guide .gfig svg{width:128px;height:128px}}
+  /* 一括消去ボタン（v37 / 全ツール共通の見た目） */
+  .topclear{display:flex;justify-content:flex-end;margin:2px 2px 10px}
+  .topclear button{font-size:12px;font-weight:700;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:9px;padding:7px 14px;cursor:pointer}
+  .topclear button:active{background:#F6DAD5}
+  .topclear button.arm{background:#B23B2E;color:#fff;border-color:#B23B2E}
+  .clearBtn{width:100%;font-size:13px;font-weight:700;padding:12px 4px;border:1.5px solid #C9D3DA;border-radius:10px;background:var(--sheet);color:#5B707E;letter-spacing:.05em;margin-bottom:6px;cursor:pointer}
+  .clearBtn.arm{border-color:var(--red);color:var(--red);background:#FCF0EF}
+  /* ── 図面合否判定・歯厚減少量の換算（v38） ── */
+  .jsec{margin-top:16px}
+  .jhead{font-size:12px;font-weight:800;color:#5B707E;letter-spacing:.06em;margin:0 2px 8px}
+  .jmode{display:inline-flex;border:1px solid #C9D3DA;border-radius:9px;overflow:hidden;background:var(--sheet);margin-bottom:8px}
+  .jmode button{font-size:11px;font-weight:700;padding:7px 12px;border:none;background:transparent;color:#5B707E;cursor:pointer}
+  .jmode button.on{background:var(--ink);color:#fff}
+  .barbox{background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;padding:11px 12px 9px;margin-top:9px}
+  .barbox svg{width:100%;display:block}
+  .resrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;flex-wrap:wrap}
+  .res{font-size:25px;font-weight:800;letter-spacing:.12em}
+  .res.ok{color:#1E9E5A}
+  .res.ng{color:#C9342A}
+  .res.none{color:#8FA2AF;font-size:12px;font-weight:600;letter-spacing:.03em}
+  .resd{font-size:12px;color:#5B707E;font-variant-numeric:tabular-nums}
+  .jnote{font-size:11px;color:#5B707E;line-height:1.65;margin:7px 2px 0}
+  .jwarn{font-size:11px;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.65}
+  details.jconv{margin-top:14px;border:1px solid #D5DDE2;border-radius:10px;background:var(--sheet);overflow:hidden}
+  details.jconv>summary{list-style:none;cursor:pointer;padding:11px 13px;font-size:12px;font-weight:800;color:#5B707E;letter-spacing:.04em}
+  details.jconv>summary::-webkit-details-marker{display:none}
+  details.jconv>summary::after{content:"▼";float:right;font-size:9px;color:#8FA2AF}
+  details.jconv[open]>summary::after{content:"▲"}
+  details.jconv .jbody{padding:0 11px 12px}
+  .jout{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;border-top:1px solid #E4EAEE;margin-top:10px;padding-top:10px}
+  .jout div{font-size:12px;color:#5B707E;display:flex;justify-content:space-between;gap:6px}
+  .jout b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+  /* 一覧へ戻る導線：スマホで押しやすいよう、消去ボタンと同じ高さの左端に置く */
+  .topclear,.topClear{justify-content:space-between !important;align-items:center;gap:8px}
+  .topclear button,.topClear button{min-height:38px}
+  .backlink{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;
+    font-size:12px;font-weight:700;color:#5B707E;background:#FFFFFF;border:1px solid #C9D3DA;border-radius:9px;
+    text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:rgba(31,51,65,.15)}
+  .backlink:active{background:#EEF2F4}
+  @media print{.backlink{display:none}}
+  .src{margin:10px 0 0;padding:9px 11px;background:#F4F7F9;border:1px solid #D5DDE2;border-left:3px solid #5B707E;
+    border-radius:8px;font-size:11.5px;line-height:1.75;color:#3D515F}
+  .src b{color:#1F3341}
+  .src code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#fff;border:1px solid #E3E9EC;border-radius:4px;padding:0 3px}
+  /* v151: 著作権表示。フッターの末尾に置く（全ページ共通の見た目） */
+  .crnote{margin-top:8px;padding-top:7px;border-top:1px solid rgba(143,162,175,.45);
+    font-size:11px;line-height:1.7;color:inherit;opacity:.92}
+  /* ── v180 三針法（TOOL-54） ── */
+  .twsec{margin-top:14px}
+  .twhead{font-size:12px;font-weight:800;color:#5B707E;letter-spacing:.06em;margin:0 2px 7px}
+  .twchips{display:flex;flex-wrap:wrap}
+  .twchips button{flex:1 1 auto}
+  .mbox{margin-top:10px;background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;padding:10px 12px 12px}
+  .mhead{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+  .mhead small{display:block;font-size:10px;font-weight:400;color:#5B707E}
+  .mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;margin-top:9px}
+  .mcell{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .mcell .f{font-size:10.5px;font-weight:700;color:#5B707E;letter-spacing:.04em}
+  .mcell input{width:100%;min-width:0;font-size:18px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;
+    border:none;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);padding:2px 3px;border-radius:0;outline:none}
+  .mcell input:focus{border-bottom-color:var(--red)}
+  .mcell.far input{color:#C9342A;border-bottom-color:#C9342A}
+  .mcell.mavg b{font-size:18px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:#5B707E;padding:2px 3px;border-bottom:2px solid transparent}
+  .twwarn{font-size:11.5px;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.65}
+  .twinfo{font-size:11.5px;color:#3D515F;background:#F4F7F9;border:1px solid #D5DDE2;border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.65}
+  .twinfo b,.twwarn b{color:#1F3341}
+  #jMrange b{color:#1F3341;font-variant-numeric:tabular-nums}
+  /* ── v181 解説の見せ方（三針法・法線ピッチ共通） ── */
+  .intro{margin-top:12px;background:#fff;border:1px solid #D5DDE2;border-left:4px solid var(--ink);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.7;color:#2B3E4B}
+  .intro p{margin:0 0 4px}
+  .intro .need{font-size:11.5px;color:#3D515F}
+  .intro .more{font-size:11px;color:#5B707E;margin:2px 0 0}
+  .gsec{border-top:1px solid #E4EAEE}
+  .gsec:first-child{border-top:none}
+  .gsec>summary{list-style:none;cursor:pointer;font-size:13.5px;font-weight:800;color:var(--ink);padding:11px 2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .gsec>summary::-webkit-details-marker{display:none}
+  .gsec>summary::after{content:"＋";font-weight:700;color:#8FA2AF;flex:none}
+  .gsec[open]>summary::after{content:"－"}
+  .gin{padding:0 2px 12px;font-size:12.5px;line-height:1.75}
+  .gin p{margin:0 0 8px}
+  .gin ul,.gin ol{margin:0 0 8px;padding-left:20px}
+  .gin li{margin:0 0 5px}
+  .gin h5{font-size:12.5px;font-weight:800;color:var(--ink);margin:8px 0 4px;padding-left:7px;border-left:3px solid #8FA2AF}
+  .gin .tip{background:#F4F7F9;border-radius:8px;padding:7px 10px;font-size:12px}
+  .gin .tsmall{font-size:11px;color:#5B707E}
+  .gin ol.steps li::marker{font-weight:800;color:var(--red)}
+  table.wt{border-collapse:collapse;width:100%;font-size:11.5px;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+  table.wt th,table.wt td{border:1px solid #D5DDE2;padding:4px 5px;text-align:center}
+  table.wt th{background:#EEF3F6;font-weight:700;line-height:1.3}
+  table.wt th small{font-weight:400;font-size:9.5px}
+  table.wt td:last-child{text-align:left;font-size:10.5px}
+  .selrow select{width:100%;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:#fff;border:1px solid #C9D4DB;border-radius:8px;padding:5px 6px}
+  .selrow{grid-template-columns:26px 1fr 154px !important}
+  .mtip{font-size:11px;color:#5B707E;margin-top:8px;line-height:1.6}
+  .nh small{display:block;font-size:9.5px;font-weight:600;color:#8FA2AF;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>三針法<small>ねじの有効径（三針で測る）</small></h1>
+  </header>
+
+  <div class="topclear"><a class="backlink" href="../index.html">≡ ツール一覧</a><button type="button" aria-label="入力をすべて消去して最初から始める" onclick="armClear(this)">すべて消去</button></div>
+
+  <div class="intro noprint">
+    <p><b>おねじの有効径</b>を、太さのそろった3本の針（三針）とマイクロメータで測り、計算で出します。</p>
+    <p class="need"><b>用意するもの</b>　外側マイクロメータ（0.001mm まで読む）・三針（ピッチに合った太さ）・三針を吊るすスタンド</p>
+    <p class="more">くわしい解説（測定器・測り方・例）は、すぐ下の「使い方・解説・例を見る」を開いてください。</p>
+  </div>
+
+<details class="guide noprint" id="guide">
+  <summary>使い方・解説・例を見る</summary>
+  <div class="gb">
+
+    <details class="gsec" open>
+      <summary>このツールの使い方</summary>
+      <div class="gin">
+        <ol>
+          <li><b>ねじの種類</b>を選びます（メートル・ユニファイは 60°）。</li>
+          <li><b>ねじの呼び</b>を選ぶと、呼び径 d とピッチ P が入ります（並目と、よく使う細目）。一覧に無いねじは d と P を直接入れます。インチねじのピッチは <b>25.4 ÷ 1インチの山数</b>です。</li>
+          <li>使う<b>針の径 dw</b> を入れます。三針のケースや成績書に書かれた径（3本の平均）です。試験のように <b>A が与えられている</b>ときは「A を入れる」に切り替えます。</li>
+          <li>三針の上から測った <b>M</b> を入れます。何か所か測ったときは M1〜M5 に続けて入れると、<b>平均</b>で有効径を出します。</li>
+          <li>図面やゲージの成績書にある<b>有効径の上限・下限</b>を入れると、合否と「<b>M で読むならこの範囲</b>」が出ます。</li>
+        </ol>
+        <p class="tip"><b>下3桁だけ入れても大丈夫です。</b>小数点なしの3桁（例 <b>322</b>）は、M の下3桁として読みます（基準どおりの M や、先に入れた M に近い値に補って <b>20.322</b> にします）。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>なぜ三針法で測るのか</summary>
+      <div class="gin">
+        <p>ねじがはまるときに当たるのは、山の<b>斜面</b>です。外径を測っても、はまり具合（ガタやきつさ）は分かりません。斜面の位置を表す寸法が<b>有効径</b>ですが、斜面にマイクロメータを直接当てることはできません。そこで丸い針を谷に入れて斜面に触れさせ、その外側（M）を測って計算で戻します。</p>
+        <p>ねじゲージ（通り・止まり）で分かるのは合否だけです。三針法なら<b>有効径を数値で出せる</b>ので、ねじプラグゲージの検査や、限界ゲージが無い大きなねじ・特殊なねじの確認にも使えます。</p>
+        <p>片側の隣り合う谷に<b>2本</b>、反対側に<b>1本</b>入れます。ねじはらせんなので、表と裏で谷の位置が半ピッチずれています。2本側があることで、マイクロメータがねじの軸にまっすぐ当たります。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>用意するもの（測定器・三針）</summary>
+      <div class="gin">
+        <h5>外側マイクロメータ</h5>
+        <ul>
+          <li><b>標準の外側マイクロメータ</b>（平らな測定面のもの）を使います。V形と円すい形の測定子が付いた「ねじマイクロメータ」は別の測り方で、三針法には使いません。</li>
+          <li><b>0.001mm まで読みます。</b>デジタルなら最小表示 0.001mm。目盛りが 0.01mm のものは、最後の1桁を目で読みます。</li>
+          <li><b>測定範囲は M が入るもの。</b>M はおよそ「呼び径 + 0.22 × ピッチ」（最適な針のとき）。M20×2.5 なら約 20.5 なので 0〜25mm、M27 なら 25〜50mm。下の結果にも「使うマイクロメータ」として出ます。</li>
+          <li>使う前に<b>0点</b>と、決められた<b>ブロックゲージ</b>で読みが合うかを確かめます。</li>
+        </ul>
+        <h5>三針（ねじ測定用三針）</h5>
+        <ul>
+          <li><b>同じ太さの針3本で1組</b>です。太さはねじの<b>ピッチで選びます</b>（次の「三針の太さの選び方」の表）。</li>
+          <li><b>計算に入れる径</b>は、ケースや成績書に書かれた実際の径（3本の平均）です。市販品の例では、表示の径との差は ±2µm ほど、3本どうしの差は 0.5µm ほどです。</li>
+          <li><b>長さ：</b>長さは製品によって違います。測るのに使うのは<b>針の真ん中あたり</b>です。ばらの三針には長さ 3インチ（約76mm）のものがあり、表示の太さに仕上げてあるのは真ん中の約1インチ（約25mm）だけ、というものもあります（米国メーカーの例）。マイクロメータの測定面（直径 6.35〜8mm ほど）で、この真ん中の部分を挟みます。</li>
+          <li><b>持ち方：</b>鎖やひもが付いたものは、<b>スタンド（トースカン）に吊るして</b>使います。マイクロメータの両方の測定面にはめる<b>ホルダー形（三針ユニット）</b>もあり、こちらは吊るさずに使えます（測定面の直径に合うもの、例 6.35mm 用）。</li>
+        </ul>
+        <h5>そのほか</h5>
+        <ul>
+          <li><b>マイクロメータスタンド</b>：マイクロメータを固定すると、手の熱が伝わりにくく、軸に直角に当てやすくなります。</li>
+          <li><b>ブラシ・セーム皮</b>：ねじの谷のごみと、針の油・ほこりを取ります。ごみが残ると、その分だけ大きく読みます。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>三針の太さの選び方（表）</summary>
+      <div class="gin">
+        <p><b>最適な太さ</b>は <code>0.57735 × P</code>（60° のねじ）です。この太さの針は、ちょうど<b>有効径の位置</b>で斜面に触れるので、山の角度が少しずれていても答えがほとんど変わりません。</p>
+        <p>市販の三針には、最適な太さどおりのもの（例 P1 → 0.5774）と、<b>1組でいくつかのピッチに使えるようにした太さ</b>のもの（例 P1.75 と P2 → 1.100）があります。<b>使える範囲（0.505P〜1.010P）に入っていれば計算はできます。</b>答えには、実際の径を入れてください。</p>
+        <table class="wt">
+          <thead><tr><th>ピッチ P</th><th>最適な太さ</th><th>よく使う三針<br><small>（例：ミツトヨ 313）</small></th><th>主なねじ（並目）</th></tr></thead>
+          <tbody>
+            <tr><td>0.5</td><td>0.289</td><td>0.290</td><td>M3</td></tr>
+            <tr><td>0.7</td><td>0.404</td><td>0.390</td><td>M4</td></tr>
+            <tr><td>0.8</td><td>0.462</td><td>0.455</td><td>M5</td></tr>
+            <tr><td>1</td><td>0.577</td><td>0.620</td><td>M6</td></tr>
+            <tr><td>1.25</td><td>0.722</td><td>0.725</td><td>M8</td></tr>
+            <tr><td>1.5</td><td>0.866</td><td>0.895</td><td>M10</td></tr>
+            <tr><td>1.75</td><td>1.010</td><td>1.100</td><td>M12</td></tr>
+            <tr><td>2</td><td>1.155</td><td>1.100</td><td>M14・M16</td></tr>
+            <tr><td>2.5</td><td>1.443</td><td>1.350</td><td>M18・M20・M22</td></tr>
+            <tr><td>3</td><td>1.732</td><td>1.650</td><td>M24・M27</td></tr>
+            <tr><td>3.5</td><td>2.021</td><td>2.050</td><td>M30・M33</td></tr>
+            <tr><td>4</td><td>2.309</td><td>2.550</td><td>M36・M39</td></tr>
+            <tr><td>4.5</td><td>2.598</td><td>2.550</td><td>M42・M45</td></tr>
+            <tr><td>5</td><td>2.887</td><td>3.200</td><td>M48・M52</td></tr>
+          </tbody>
+        </table>
+        <p class="tsmall">細目（P0.75 → 0.455、P1 → 0.620 など）も同じ見方です。表に無いピッチは、ツールにピッチを入れると「最適」と「使える目安」が出ます。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>測り方（手順）</summary>
+      <div class="gin">
+        <ol class="steps">
+          <li><b>0点を確かめる。</b>測定面を拭いて合わせ、ラチェットを3回ほど回して 0.000 になるか。</li>
+          <li><b>ブロックゲージで確かめる。</b>決められたブロックゲージを測り、読みが合うか。</li>
+          <li><b>ねじを掃除する。</b>測る所のねじ部をブラシで掃除する。</li>
+          <li><b>三針を吊るす。</b>スタンド（トースカン）に吊るし、セーム皮で拭く。</li>
+          <li><b>針を入れる。</b>ねじの片側の谷に3本を並べて入れ、<b>真ん中の1本を反対側の谷へ</b>移す（片側2本・反対側1本）。</li>
+          <li><b>軸に直角に当てて締める。</b>マイクロメータをねじの軸に直角にして、ラチェットがカチカチ鳴るまで回す（3回ほど）。斜めに挟むと大きく読みます。</li>
+          <li><b>針のゆるみを確かめる。</b>針の先を指で軽く持ち上げて（または鎖を持ち上げて）、3本ともしっかり挟まっているか。ゆるい針があれば当て直す。</li>
+          <li><b>読む。</b>スリーブ → シンブルの順。<b>0.5mm の読み落とし</b>に注意し、目盛りは正面から見る。</li>
+          <li><b>計算する。</b>E = M − A。このツールに M を入れれば出ます。</li>
+        </ol>
+        <p class="tip">何か所か測るときは、ねじを少し回して位置を変え、同じ手順で測ります。読みが1つだけ離れていたら、針の浮き・ごみ・読み違いを疑ってください（ツールが赤く知らせます）。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>技能検定（機械検査）では</summary>
+      <div class="gin">
+        <p>機械検査の実技では、3級・2級・1級のどれにも「<b>三針法によるねじプラグゲージの有効径測定</b>」があります。時間は<b>3級 8分、2級・1級 3分</b>です（令和7年度後期の概要の例。受検する年の案内で確かめてください）。</p>
+        <p>引く値 <b>A は問題に書かれています</b>。「A を入れる」に切り替えて、A と M を入れれば答え合わせができます。A は針の径とピッチで決まる値（60° なら 3dw − 0.866025P）なので、どこから来るかを分かっておくと、別のピッチが出ても迷いません。</p>
+        <p>時間が短いので、上の「測り方」を体で覚えるまで練習するのが近道です。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>計算のしかた</summary>
+      <div class="gin">
+        <div class="src">
+          ・有効径 <code>E = M − A</code><br>
+          ・<code>A = dw·(1 + 1/sin(α/2)) − (P/2)·cot(α/2)</code>（α＝ねじ山の角度、dw＝針の径、P＝ピッチ）<br>
+          　60° なら <code>A = 3dw − 0.866025P</code>、55° なら <code>A = 3.165681dw − 0.960491P</code>、30° なら <code>A = 4.863703dw − 1.866025P</code><br>
+          ・最適な針の径 <code>dw = P / (2·cos(α/2))</code>（60° は 0.57735P、55° は 0.56369P、30° は 0.51764P）<br>
+          ・基準の有効径：60°（メートル）<code>d − 0.649519P</code>、55°（ウィット・管用平行ねじ G）<code>d − 0.640327P</code>、30°（メートル台形）<code>d − 0.5P</code><br>
+          ・針の使える範囲：針の上が山の頂上より上に出て、針が斜面に触れる点が頂上より下にあること（60° では 0.505P〜1.010P）。<br>
+          ・実用の式です。<b>リード角と測定力の補正は入れていません。</b>メートルの一条ねじでは差はごく小さいですが、台形ねじ・多条ねじ（リード角が大きいねじ）では差が出ることがあります。<br>
+          ・<b>雌ねじ（めねじ）とテーパねじ（管用テーパ R・Rc など）には使えません。</b>
+        </div>
+      </div>
+    </details>
+
+    <details class="gsec" open>
+      <summary>例（ワンタップで試せます）</summary>
+      <div class="gin">
+
+    <div class="gx">
+      <h4>例 ── M20×1.5 を針 0.866 で測る</h4>
+      <div class="gxin">
+        <div class="gfig"><svg viewBox="0 0 120 120" role="img" aria-label="ねじの谷に片側2本・反対側1本の針を入れてMを測る図">
+          <path d="M8,40 l10,14 l10,-14 l10,14 l10,-14 l10,14 l10,-14 l10,14 l10,-14 l10,14 l10,-14" fill="none" stroke="#1F3341" stroke-width="1.4"/>
+          <path d="M8,80 l10,-14 l10,14 l10,-14 l10,14 l10,-14 l10,14 l10,-14 l10,14 l10,-14 l10,14" fill="none" stroke="#1F3341" stroke-width="1.4"/>
+          <circle cx="58" cy="44" r="6" fill="#fff" stroke="#D63426" stroke-width="1.4"/>
+          <circle cx="48" cy="76" r="6" fill="#fff" stroke="#D63426" stroke-width="1.4"/>
+          <circle cx="68" cy="76" r="6" fill="#fff" stroke="#D63426" stroke-width="1.4"/>
+          <line x1="30" y1="38" x2="86" y2="38" stroke="#5B707E" stroke-width="3"/>
+          <line x1="30" y1="82" x2="86" y2="82" stroke="#5B707E" stroke-width="3"/>
+          <line x1="100" y1="38" x2="100" y2="82" stroke="#D63426" stroke-width="1.3"/>
+          <text x="104" y="63" font-size="9" fill="#D63426">M</text>
+        </svg></div>
+        <div class="gtxt">
+          <p>M20×1.5 のねじを、針 0.866 で測って M = 20.322 と読めた。有効径は？</p>
+          <p class="gset">60° ／ d 20 ／ P 1.5 ／ dw 0.866 ／ M 20.322</p>
+          <p class="gread">読み方：A = <b>1.2990</b>、有効径 E ≈ <b>19.023mm</b>。基準の有効径は 19.026 なので −3µm。基準どおりなら M は約 20.325 になるので、読み違いもなさそうです。</p>
+          <button class="gbtn" type="button" data-ex='{"set":[{"click":"#swT60"},{"click":"#swAw"},{"id":"fD","v":"20"},{"id":"fP","v":"1.5"},{"id":"fW","v":"0.866"},{"id":"fM1","v":"20.322"},{"id":"fM2","v":""},{"id":"fM3","v":""},{"id":"fM4","v":""},{"id":"fM5","v":""},{"id":"fHi","v":""},{"id":"fLo","v":""}]}' onclick="tryExample(this)">この例を試す</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="gx">
+      <h4>例 ── 試験の形（A が与えられる）</h4>
+      <div class="gtxt">
+        <p>技能検定の実技のように、引く値 A が問題で与えられることがあります。M16×2 のねじプラグゲージで、A = 1.733、M を3か所で 16.431・16.433・16.430 と読んだ。</p>
+        <p class="gset">A を入れる ／ d 16 ／ P 2 ／ A 1.733 ／ M 16.431・16.433・16.430</p>
+        <p class="gread">読み方：M の平均 16.4313、有効径 E ≈ <b>14.698mm</b>。3つの読みの差は 0.003mm。A がどこから来るか（針の径とピッチ）を分かっておけば、別のピッチが出ても迷いません。</p>
+        <button class="gbtn" type="button" data-ex='{"set":[{"click":"#swT60"},{"click":"#swAa"},{"id":"fD","v":"16"},{"id":"fP","v":"2"},{"id":"fA","v":"1.733"},{"id":"fM1","v":"16.431"},{"id":"fM2","v":"16.433"},{"id":"fM3","v":"16.430"},{"id":"fM4","v":""},{"id":"fM5","v":""},{"id":"fHi","v":""},{"id":"fLo","v":""}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+
+    <div class="gx">
+      <h4>例 ── 図面の上限・下限で合否を見る</h4>
+      <div class="gtxt">
+        <p>M12×1.75 のボルト。図面の有効径は 10.829〜10.679。針 1.010 で M = 12.301 と読めた。</p>
+        <p class="gset">d 12 ／ P 1.75 ／ dw 1.010 ／ M 12.301 ／ 上限 10.829 ／ 下限 10.679</p>
+        <p class="gread">読み方：有効径 E ≈ <b>10.787mm</b> で<b>合格</b>。マイクロメータの読みなら <b>M 12.193〜12.343</b> に入っていれば合格です（針と A が同じなら、次からは M だけで見られます）。</p>
+        <button class="gbtn" type="button" data-ex='{"set":[{"click":"#swT60"},{"click":"#swAw"},{"id":"fD","v":"12"},{"id":"fP","v":"1.75"},{"id":"fW","v":"1.010"},{"id":"fM1","v":"12.301"},{"id":"fM2","v":""},{"id":"fM3","v":""},{"id":"fM4","v":""},{"id":"fM5","v":""},{"id":"fHi","v":"10.829"},{"id":"fLo","v":"10.679"}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+
+      </div>
+    </details>
+  </div>
+</details>
+
+  <!-- 図面シート -->
+  <div class="sheet">
+    <div class="sheet-inner">
+      <svg id="fig" viewBox="0 0 340 250" role="img" aria-label="ねじの谷に三針を入れ、その外側Mをマイクロメータで測る図（軸を含む断面）"></svg>
+      <div class="titleblock">
+        <div><b>品名</b> 三針法</div>
+        <div><b>式</b> E = M − A</div>
+        <div>TOOL-54</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 入力 -->
+  <div class="twsec">
+    <div class="twhead">ねじの種類</div>
+    <div class="jmode twchips" role="group" aria-label="ねじの種類">
+      <button type="button" id="swT60" class="on">60° メートル・ユニファイ</button>
+      <button type="button" id="swT55">55° ウィット・管用G</button>
+      <button type="button" id="swT30">30° 台形</button>
+      <button type="button" id="swTx">角度を入れる</button>
+    </div>
+  </div>
+
+  <div class="inputs">
+    <div class="row" id="rowG" style="display:none">
+      <span class="badge">γ</span>
+      <label for="fG">ねじ山の角度<small>山の全角（例 60）</small></label>
+      <input id="fG" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+      <span class="unit">°</span>
+    </div>
+    <div class="row selrow" id="rowSel">
+      <span class="badge">◇</span>
+      <label for="selM">ねじの呼び<small>選ぶと d と P が入ります</small></label>
+      <select id="selM" aria-label="ねじの呼び（メートルねじ）">
+        <option value="">選ぶ</option>
+        <optgroup label="並目">
+          <option value="1.6,0.35">M1.6　P0.35</option>
+          <option value="2,0.4">M2　P0.4</option>
+          <option value="2.5,0.45">M2.5　P0.45</option>
+          <option value="3,0.5">M3　P0.5</option>
+          <option value="4,0.7">M4　P0.7</option>
+          <option value="5,0.8">M5　P0.8</option>
+          <option value="6,1">M6　P1</option>
+          <option value="8,1.25">M8　P1.25</option>
+          <option value="10,1.5">M10　P1.5</option>
+          <option value="12,1.75">M12　P1.75</option>
+          <option value="14,2">M14　P2</option>
+          <option value="16,2">M16　P2</option>
+          <option value="18,2.5">M18　P2.5</option>
+          <option value="20,2.5">M20　P2.5</option>
+          <option value="22,2.5">M22　P2.5</option>
+          <option value="24,3">M24　P3</option>
+          <option value="27,3">M27　P3</option>
+          <option value="30,3.5">M30　P3.5</option>
+          <option value="33,3.5">M33　P3.5</option>
+          <option value="36,4">M36　P4</option>
+          <option value="39,4">M39　P4</option>
+          <option value="42,4.5">M42　P4.5</option>
+          <option value="45,4.5">M45　P4.5</option>
+          <option value="48,5">M48　P5</option>
+          <option value="52,5">M52　P5</option>
+          <option value="56,5.5">M56　P5.5</option>
+          <option value="60,5.5">M60　P5.5</option>
+          <option value="64,6">M64　P6</option>
+        </optgroup>
+        <optgroup label="細目（よく使うもの）">
+          <option value="8,1">M8×1</option>
+          <option value="10,1">M10×1</option>
+          <option value="10,1.25">M10×1.25</option>
+          <option value="12,1.25">M12×1.25</option>
+          <option value="12,1.5">M12×1.5</option>
+          <option value="14,1.5">M14×1.5</option>
+          <option value="16,1.5">M16×1.5</option>
+          <option value="18,1.5">M18×1.5</option>
+          <option value="20,1.5">M20×1.5</option>
+          <option value="22,1.5">M22×1.5</option>
+          <option value="24,2">M24×2</option>
+          <option value="27,2">M27×2</option>
+          <option value="30,2">M30×2</option>
+          <option value="36,3">M36×3</option>
+          <option value="42,3">M42×3</option>
+          <option value="48,3">M48×3</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="row">
+      <span class="badge">1</span>
+      <label for="fD">呼び径 d<small>任意。基準の有効径と M の目安が出ます</small></label>
+      <input id="fD" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+      <span class="unit">mm</span>
+    </div>
+    <div class="row">
+      <span class="badge">2</span>
+      <label for="fP">ピッチ P<small>インチは 25.4 ÷ 山数</small></label>
+      <input id="fP" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+      <span class="unit">mm</span>
+    </div>
+  </div>
+
+  <div class="twsec">
+    <div class="jmode" role="group" aria-label="A の出し方">
+      <button type="button" id="swAw" class="on">針の径から A を出す</button>
+      <button type="button" id="swAa">A を入れる（試験の形）</button>
+    </div>
+  </div>
+  <div class="inputs" style="margin-top:6px">
+    <div class="row" id="rowW" style="grid-template-columns:26px 1fr 158px 0px">
+      <span class="badge">3</span>
+      <label for="fW">針の径 dw<small id="wHint">ケース・成績書に書かれた径</small></label>
+      <div class="k-wrap">
+        <input id="fW" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <button class="autoBtn" type="button" id="bBest" aria-label="最適な針の径を入れる">最適</button>
+      </div>
+      <span></span>
+    </div>
+    <div class="row" id="rowA" style="display:none">
+      <span class="badge">3</span>
+      <label for="fA">A<small>問題・成績書で与えられた値</small></label>
+      <input id="fA" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+      <span class="unit">mm</span>
+    </div>
+  </div>
+
+  <div class="mbox">
+    <div class="mhead"><span class="badge">4</span><span>三針の上から測った M<small>何か所か測ったら続けて入れると平均します。小数点なしの3桁（例 322）は下3桁として読みます</small></span></div>
+    <div class="mgrid">
+      <div class="mcell" id="cM1"><label class="f" for="fM1">M1</label><input id="fM1" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="mcell" id="cM2"><label class="f" for="fM2">M2</label><input id="fM2" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="mcell" id="cM3"><label class="f" for="fM3">M3</label><input id="fM3" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="mcell" id="cM4"><label class="f" for="fM4">M4</label><input id="fM4" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="mcell" id="cM5"><label class="f" for="fM5">M5</label><input id="fM5" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="mcell mavg"><span class="f">平均</span><b id="vMavg">―</b></div>
+    </div>
+    <div class="mtip">ラチェットで締めたら、<b>針のゆるみを確かめてから</b>読む。0.5mm の読み落としに注意。</div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="dro">
+    <div class="dro-line">
+      <span class="dro-label">有効径 E</span>
+      <span class="dro-val" id="out">―.―――</span>
+      <span class="dro-unit">mm</span>
+    </div>
+    <div class="dro-grid">
+      <div class="cellv"><span class="k">引く値 A</span><span class="v" id="vA">―</span><span class="s" id="sA">mm</span></div>
+      <div class="cellv"><span class="k">最適な針の径</span><span class="v" id="vBest">―</span><span class="s" id="sBest">mm</span></div>
+      <div class="cellv"><span class="k">基準の有効径 d₂</span><span class="v" id="vD2">―</span><span class="s" id="sD2">呼び径を入れると出ます</span></div>
+      <div class="cellv"><span class="k">基準どおりなら M</span><span class="v" id="vMexp">―</span><span class="s">mm（読みの目安）</span></div>
+      <div class="cellv"><span class="k">基準との差</span><span class="v" id="vDiff">―</span><span class="s">E − d₂</span></div>
+      <div class="cellv"><span class="k">M の読みの差</span><span class="v" id="vRange">―</span><span class="s" id="sRange">最大 − 最小</span></div>
+      <div class="cellv"><span class="k">使うマイクロメータ</span><span class="v" id="vMic">―</span><span class="s" id="sMic">M が入る測定範囲</span></div>
+      <div class="cellv"><span class="k">よく使う三針（例）</span><span class="v" id="vStd">―</span><span class="s" id="sStd">ミツトヨ 313 の太さ</span></div>
+    </div>
+    <div class="dro-foot">
+      <span class="statusTxt" id="statusTxt">ピッチ P と M を入れてください</span>
+    </div>
+  </div>
+  <div id="twWarn"></div>
+
+  <!-- ═══ 図面値との合否判定（任意） ═══ -->
+  <div class="jsec">
+    <div class="jhead">有効径の合否（図面・成績書の上限と下限。入れなければ有効径だけ出ます）</div>
+    <div class="inputs">
+      <div class="row">
+        <span class="badge">5</span>
+        <label for="fHi">有効径 上限<small>大きい方の値</small></label>
+        <input id="fHi" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+      <div class="row">
+        <span class="badge">6</span>
+        <label for="fLo">有効径 下限<small>小さい方の値</small></label>
+        <input id="fLo" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+    <div class="barbox">
+      <svg id="barSvg" viewBox="0 0 300 74" role="img" aria-label="有効径の許容範囲と測った有効径の位置"></svg>
+      <div class="resrow">
+        <span class="res none" id="jRes">上限・下限と M を入れると判定します</span>
+        <span class="resd" id="jDelta"></span>
+      </div>
+    </div>
+    <div class="jnote" id="jMrange">上限・下限を入れると、マイクロメータの読み M で見るときの範囲もここに出ます。</div>
+  </div>
+
+  <button class="clearBtn" type="button" onclick="armClear(this)">すべて消去</button>
+
+  <footer>
+    このページは計算のみを行います。入力値の送信・保存は一切ありません(端末内で完結)。<br>
+    対応: 外側のねじ（おねじ）の平行ねじ。めねじ・テーパねじは非対応です。<br>
+    E = M − A ／ A = dw·(1 + 1/sin(α/2)) − (P/2)·cot(α/2)（リード角・測定力の補正なし）
+
+    <div class="crnote">© 2026 まるちゃん ｜ 許諾なく転載・複製・再配布・改変することを禁じます。本ツールは著作権法により保護されています。</div>
+  </footer>
+</div>
+
+<script>
+/* ═══ 三針法（TOOL-54 / v180）═══
+   E = M − A、A = dw·(1 + 1/sin β) − (P/2)·cot β（β＝山の半角）。
+   ・M は5つまで入れられ、入っている分の平均で E を出す。
+   ・呼び径 d があれば基準の有効径 d₂ と「基準どおりなら M」を出し、読み違いを見つける手がかりにする。
+   ・針の径の目安：針の上が山の頂上より上に出ること（細すぎない）、針が斜面に触れる点が頂上より下にあること（太すぎない）。
+     頂上の高さは種類ごとの基準の山形から：60° は 7H/8、55° は 5H/6、30°（台形）は H/2 + P/4（H＝とがり山の高さ）。
+   ・合否は図面・成績書の上限と下限だけで見る（公差の表は持たない）。
+   v181：ねじの呼び（並目・よく使う細目）を選ぶと d と P が入る。M は小数点なしの3桁を下3桁として読む
+         （基準どおりの M、無ければ先に入れた小数点つきの M に近い値に補う。欄を離れると書き換える）。
+         使うマイクロメータの測定範囲と、よく使う三針の太さ（例：ミツトヨ 313 の表）を出す。 */
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var TY={
+    t60:{g:60, d2k:0.649519, crest:function(H,P){return 7*H/8;}, root:function(H,P){return H/4;}},
+    t55:{g:55, d2k:0.640327, crest:function(H,P){return 5*H/6;}, root:function(H,P){return H/6;}},
+    t30:{g:30, d2k:0.5,      crest:function(H,P){return H/2+P/4;}, root:function(H,P){return H/2-P/4;}},
+    tx: {g:null, d2k:null,   crest:null, root:null}
+  };
+  var tKey='t60', aMode='w';
+  var MS=['fM1','fM2','fM3','fM4','fM5'];
+  var last={E:null, d2:null, A:null}, mRef=NaN;
+  /* よく使う三針の太さ（60° のねじ。例：ミツトヨ 三針ユニット 313 の表） */
+  var STD={'0.2':0.170,'0.25':0.170,'0.3':0.170,'0.35':0.195,'0.4':0.220,'0.45':0.250,'0.5':0.290,'0.6':0.335,'0.7':0.390,
+           '0.75':0.455,'0.8':0.455,'0.9':0.530,'1':0.620,'1.25':0.725,'1.5':0.895,'1.75':1.100,'2':1.100,'2.5':1.350,
+           '3':1.650,'3.5':2.050,'4':2.550,'4.5':2.550,'5':3.200,'5.5':3.200,'6':3.200};
+  function stdWire(P){ if(tKey!=='t60'||!(P>0)) return NaN; var k=String(Math.round(P*1000)/1000); return STD.hasOwnProperty(k)? STD[k] : NaN; }
+  /* 小数点なしの3桁は下3桁：ref に近い値に補う（ref が無ければそのまま） */
+  function low3(raw,ref){
+    var t=String(raw==null?'':raw).replace(/^\s+|\s+$/g,'');
+    if(!/^[0-9]{3}$/.test(t)||!isFinite(ref)) return NaN;
+    var base=Math.floor(ref), f=Number(t)/1000, best=NaN, bd=1e9, k, c;
+    for(k=-1;k<=1;k++){ c=base+k+f; if(Math.abs(c-ref)<bd){ bd=Math.abs(c-ref); best=c; } }
+    return best;
+  }
+  function isLow3(raw){ return /^\s*[0-9]{3}\s*$/.test(String(raw==null?'':raw)); }
+  function micRange(M){ if(!(M>0)) return ''; var lo=Math.floor(M/25)*25; return lo+'〜'+(lo+25); }
+
+  function num(v){
+    if(v==null) return NaN;
+    v=String(v).replace(/[０-９．－−]/g,function(c){
+      if(c==='−'||c==='－') return '-';
+      return String.fromCharCode(c.charCodeAt(0)-0xFEE0);
+    }).replace(/。/g,'.').replace(/^\s+|\s+$/g,'');
+    if(v==='') return NaN;
+    return Number(v);
+  }
+  function f3(v){ return v.toFixed(3); }
+  function f4(v){ return v.toFixed(4); }
+  function um(v){ var u=Math.round(v*1000); return (u>0?'+':(u<0?'−':'±'))+Math.abs(u)+'µm'; }
+  function setStatus(msg,isErr){ var s=$('statusTxt'); s.textContent=msg; s.className='statusTxt'+(isErr?' err':''); }
+  function fireInput(el){
+    var ev;
+    try{ ev=new Event('input',{bubbles:true}); }
+    catch(e){ ev=document.createEvent('Event'); ev.initEvent('input',true,true); }
+    el.dispatchEvent(ev);
+  }
+
+  /* 角度（全角）。読めなければ NaN */
+  function angle(){
+    if(TY[tKey].g!=null) return TY[tKey].g;
+    var g=num($('fG').value);
+    return (g>=10&&g<=120)? g : NaN;
+  }
+  /* 針の径の目安（頂上の高さが分かる種類だけ） */
+  function wireRange(P,g){
+    var t=TY[tKey]; if(!t.crest) return null;
+    var b=g*Math.PI/360, H=P/(2*Math.tan(b)), hc=t.crest(H,P);
+    return {lo:2*hc/(1/Math.sin(b)+1), hi:2*hc*Math.sin(b)/(Math.cos(b)*Math.cos(b))};
+  }
+  function aOf(dw,P,g){ var b=g*Math.PI/360; return dw*(1+1/Math.sin(b))-(P/2)/Math.tan(b); }
+  window.twA=aOf;
+
+  function setType(k){
+    tKey=k;
+    var ks=['t60','t55','t30','tx'], ids=['swT60','swT55','swT30','swTx'], i;
+    for(i=0;i<ks.length;i++) $(ids[i]).className=(ks[i]===k)?'on':'';
+    $('rowG').style.display=(k==='tx')?'':'none';
+    recalc();
+  }
+  function setAMode(m){
+    aMode=m;
+    $('swAw').className=(m==='w')?'on':'';
+    $('swAa').className=(m==='a')?'on':'';
+    $('rowW').style.display=(m==='w')?'':'none';
+    $('rowA').style.display=(m==='a')?'':'none';
+    recalc();
+  }
+
+  function readMs(Mexp){
+    var out=[], i, v, raw, ref=Mexp, l3=0;
+    if(!isFinite(ref)){ for(i=0;i<MS.length;i++){ raw=$(MS[i]).value; if(!isLow3(raw)){ v=num(raw); if(isFinite(v)){ ref=v; break; } } } }
+    mRef=ref;
+    for(i=0;i<MS.length;i++){
+      raw=$(MS[i]).value;
+      if(isLow3(raw)){ v=low3(raw,ref); if(isFinite(v)) out.push({i:i,v:v,l3:true}); else l3++; continue; }  /* 補えない3桁は待つ（322mm とは読まない） */
+      v=num(raw); if(isFinite(v)) out.push({i:i,v:v});
+    }
+    out.l3miss=l3;
+    return out;
+  }
+  function median(a){
+    var s=a.slice().sort(function(x,y){return x-y;}), n=s.length;
+    return n%2? s[(n-1)/2] : (s[n/2-1]+s[n/2])/2;
+  }
+
+  function recalc(){
+    var g=angle(), P=num($('fP').value), d=num($('fD').value);
+    var b=g*Math.PI/360, ok=isFinite(g)&&P>0&&P<20;
+    var warn=[], info=[], i;
+    var best=ok? P/(2*Math.cos(b)) : NaN;
+    var rng=ok? wireRange(P,g) : null;
+    var A=NaN, dw=num($('fW').value);
+    if(ok&&aMode==='w'&&dw>0) A=aOf(dw,P,g);
+    if(ok&&aMode==='a') A=num($('fA').value);
+    var d2=(ok&&TY[tKey].d2k!=null&&d>P)? d-TY[tKey].d2k*P : NaN;
+    var Mexp=(isFinite(d2)&&isFinite(A))? d2+A : NaN;
+    var ms=readMs(Mexp), vs=[], Mavg=NaN, med=NaN;
+    for(i=0;i<ms.length;i++) vs.push(ms[i].v);
+    if(vs.length){ Mavg=0; for(i=0;i<vs.length;i++) Mavg+=vs[i]; Mavg/=vs.length; med=median(vs); }
+    var E=(isFinite(Mavg)&&isFinite(A))? Mavg-A : NaN;
+    last={E:isFinite(E)?E:null, d2:isFinite(d2)?d2:null, A:isFinite(A)?A:null};
+
+    /* 針の径の案内 */
+    var sw=ok? stdWire(P) : NaN;
+    $('wHint').textContent= ok ? ('最適 '+f3(best)+(isFinite(sw)? '・よく使う '+f3(sw) : '')+(rng? '（使える目安 '+f3(rng.lo)+'〜'+f3(rng.hi)+'）':'')) : 'ケース・成績書に書かれた径';
+    $('bBest').disabled=!ok;
+
+    /* 表示 */
+    $('out').textContent=isFinite(E)? f3(E) : '―.―――';
+    $('vA').textContent=isFinite(A)? f4(A) : '―';
+    $('sA').textContent=(aMode==='a')? 'mm（入れた値）' : 'mm';
+    $('vBest').textContent=ok? f3(best) : '―';
+    $('sBest').textContent=ok? ('mm（'+(Math.round(1/(2*Math.cos(b))*100000)/100000)+'P）') : 'mm';
+    $('vD2').textContent=isFinite(d2)? f3(d2) : '―';
+    $('sD2').textContent=isFinite(d2)? 'mm（d − '+TY[tKey].d2k+'P）' : (tKey==='tx'? '角度を入れる種類では出しません' : '呼び径を入れると出ます');
+    $('vMexp').textContent=isFinite(Mexp)? f3(Mexp) : '―';
+    $('vDiff').textContent=(isFinite(E)&&isFinite(d2))? um(E-d2) : '―';
+    $('vMavg').textContent=vs.length>1? f4(Mavg) : (vs.length? f3(Mavg) : '―');
+    if(vs.length>1){
+      var mx=Math.max.apply(null,vs), mn=Math.min.apply(null,vs);
+      $('vRange').textContent=f3(mx-mn); $('sRange').textContent='mm（'+vs.length+' か所）';
+    }else{ $('vRange').textContent='―'; $('sRange').textContent='最大 − 最小'; }
+    var mForMic=isFinite(Mavg)? Mavg : Mexp;
+    $('vMic').textContent=(mForMic>0&&mForMic<1000)? micRange(mForMic) : '―';
+    $('sMic').textContent=(mForMic>0&&mForMic<1000)? ('mm（M ≈ '+f3(mForMic)+(isFinite(Mavg)?'':'・基準どおりの目安')+'）') : 'M が入る測定範囲';
+    $('vStd').textContent=isFinite(sw)? f3(sw) : '―';
+    $('sStd').textContent=isFinite(sw)? 'mm（ミツトヨ 313 の太さ）' : (tKey==='t60'? (ok? 'このピッチは表に無い' : 'ミツトヨ 313 の太さ') : '60° のねじのとき');
+    syncSel();
+
+    /* 離れた読み（中央値から 0.05mm 以上） */
+    for(i=0;i<MS.length;i++) $('c'+MS[i].slice(1)).className='mcell';
+    if(vs.length>=3){
+      for(i=0;i<ms.length;i++){
+        if(Math.abs(ms[i].v-med)>=0.05){
+          $('c'+MS[ms[i].i].slice(1)).className='mcell far';
+          warn.push('<b>M'+(ms[i].i+1)+'</b> だけ、ほかの読みから '+f3(Math.abs(ms[i].v-med))+'mm 離れています。針の浮き・ごみ・目盛りの読み違いを確かめてください（平均には入っています）。');
+        }
+      }
+    }
+    /* 針の径の目安 */
+    if(ok&&aMode==='w'&&dw>0&&rng){
+      if(dw<rng.lo) warn.push('針の径 '+f3(dw)+' は、このピッチには<b>細すぎます</b>（目安 '+f3(rng.lo)+' 以上）。針が山の頂上より下に沈み、マイクロメータが山に当たります。');
+      else if(dw>rng.hi) warn.push('針の径 '+f3(dw)+' は、このピッチには<b>太すぎます</b>（目安 '+f3(rng.hi)+' 以下）。針が斜面ではなく山の角に乗ります。');
+      else if(Math.abs(dw/best-1)>0.1) info.push('針の径が最適（'+f3(best)+'）から 10% 以上離れています。計算はできますが、山の角度のずれが答えに出やすくなります。');
+    }
+    /* A がピッチに合っているか（A を入れる形） */
+    if(ok&&aMode==='a'&&isFinite(A)&&rng){
+      var aLo=aOf(rng.lo,P,g), aHi=aOf(rng.hi,P,g);
+      if(A<aLo||A>aHi) warn.push('A = '+f4(A)+' は、このピッチで使える針から出る範囲（'+f4(aLo)+'〜'+f4(aHi)+'）の外です。ピッチか A を確かめてください。');
+    }
+    /* 読み違いの手がかり */
+    if(isFinite(Mexp)&&isFinite(Mavg)&&Math.abs(Mavg-Mexp)>0.3){
+      warn.push('M が基準どおりの目安（'+f3(Mexp)+'）から <b>'+f3(Math.abs(Mavg-Mexp))+'mm</b> 離れています。0.5mm の読み違い・針の浮き・ピッチや針の径の入れ違いを確かめてください。');
+    }
+    if(tKey==='t30') info.push('台形ねじはリード角が大きくなりやすく、補正なしの式では差が出ることがあります。');
+    if(ms.l3miss) info.push('3桁だけの値は、<b>呼び径</b>か、<b>小数点つきの M を1つ</b>入れると、M の下3桁として読みます。');
+
+    var wh='', j;
+    for(j=0;j<warn.length;j++) wh+='<div class="twwarn">'+warn[j]+'</div>';
+    for(j=0;j<info.length;j++) wh+='<div class="twinfo">'+info[j]+'</div>';
+    $('twWarn').innerHTML=wh;
+
+    if(!isFinite(g)) setStatus('ねじ山の角度（10〜120°）を入れてください',tKey==='tx'&&$('fG').value!=='');
+    else if(!(P>0)) setStatus('ピッチ P を入れてください',false);
+    else if(P>=20) setStatus('ピッチ P が大きすぎます（mm で入れてください）',true);
+    else if(!isFinite(A)) setStatus(aMode==='w'?'針の径 dw を入れてください':'A を入れてください',false);
+    else if(!vs.length) setStatus('三針の上から測った M を入れてください',false);
+    else if(E<=0) setStatus('M か A を確かめてください（有効径が 0 以下）',true);
+    else setStatus('E = M − A = '+f4(Mavg)+' − '+f4(A)+(vs.length>1?'（M は '+vs.length+' か所の平均）':''),false);
+
+    judge(E,A,d2);
+    drawFig({g:g,P:P,dw:(aMode==='w'&&dw>0)?dw:NaN,best:best,M:Mavg,E:E,ok:ok});
+  }
+
+  /* ── 合否 ── */
+  function judge(E,A,d2){
+    var hi=num($('fHi').value), lo=num($('fLo').value), lim=null;
+    if(isFinite(hi)&&isFinite(lo)) lim={hi:Math.max(hi,lo), lo:Math.min(hi,lo)};
+    drawBar(lim?lim.lo:NaN, lim?lim.hi:NaN, d2, E);
+    var r=$('jRes'), dd=$('jDelta'), mr=$('jMrange');
+    if(lim&&isFinite(A)) mr.innerHTML='マイクロメータの読みなら <b>M '+f3(lim.lo+A)+'〜'+f3(lim.hi+A)+'</b> に入っていれば合格（いまの針・A のとき）。';
+    else mr.textContent='上限・下限を入れると、マイクロメータの読み M で見るときの範囲もここに出ます。';
+    if(!lim){ r.className='res none'; r.textContent='上限・下限と M を入れると判定します'; dd.textContent=''; return; }
+    if(!isFinite(E)){ r.className='res none'; r.textContent='M（欄4）を入れると判定します'; dd.textContent='許容の幅 '+Math.round((lim.hi-lim.lo)*1000)+'µm'; return; }
+    var e3=Math.round(E*1000), ok=(e3>=Math.round(lim.lo*1000)&&e3<=Math.round(lim.hi*1000));
+    r.className='res '+(ok?'ok':'ng'); r.textContent=ok?'合格':'範囲外';
+    var t='中央から '+um(E-(lim.hi+lim.lo)/2).replace('µm',' µm');
+    if(!ok) t+=' ／ '+(E>lim.hi? ('上限を '+f3(E-lim.hi)+' mm 超え') : ('下限を '+f3(lim.lo-E)+' mm 下回り'));
+    dd.textContent=t;
+  }
+  function drawBar(lo,hi,ref,meas){
+    var svg=$('barSvg'), pts=[], h='';
+    if(isFinite(lo)) pts.push(lo); if(isFinite(hi)) pts.push(hi);
+    if(isFinite(ref)) pts.push(ref); if(isFinite(meas)) pts.push(meas);
+    if(pts.length<2||!(isFinite(lo)&&isFinite(hi))){ svg.innerHTML=''; return; }
+    var mn=Math.min.apply(null,pts), mx=Math.max.apply(null,pts), sp=mx-mn; if(sp<=0) sp=0.02;
+    var v0=mn-sp*0.28, v1=mx+sp*0.28, X0=26, X1=274;
+    function px(v){ return X0+(v-v0)/(v1-v0)*(X1-X0); }
+    h+='<line x1="'+X0+'" y1="38" x2="'+X1+'" y2="38" stroke="#D5DDE2" stroke-width="2"/>';
+    var xl=px(lo), xh=px(hi);
+    h+='<rect x="'+xl.toFixed(1)+'" y="30" width="'+Math.max(2,xh-xl).toFixed(1)+'" height="16" rx="3" fill="#DFF1E6" stroke="#1E9E5A" stroke-width="1"/>';
+    h+='<text x="'+(xl-1).toFixed(1)+'" y="58" font-size="8.5" fill="#1E9E5A" text-anchor="end">'+lo.toFixed(3)+'</text>';
+    h+='<text x="'+(xh+1).toFixed(1)+'" y="58" font-size="8.5" fill="#1E9E5A" text-anchor="start">'+hi.toFixed(3)+'</text>';
+    if(isFinite(ref)){
+      var xr=px(ref);
+      h+='<line x1="'+xr.toFixed(1)+'" y1="26" x2="'+xr.toFixed(1)+'" y2="50" stroke="#8FA2AF" stroke-width="1.5" stroke-dasharray="3 2"/>';
+      h+='<text x="'+xr.toFixed(1)+'" y="70" font-size="8.5" fill="#8FA2AF" text-anchor="middle">基準 '+ref.toFixed(3)+'</text>';
+    }
+    if(isFinite(meas)){
+      var xm=px(meas), inR=(Math.round(meas*1000)>=Math.round(lo*1000)&&Math.round(meas*1000)<=Math.round(hi*1000)), c=inR?'#1E9E5A':'#C9342A';
+      h+='<polygon points="'+xm.toFixed(1)+',32 '+(xm-5).toFixed(1)+',21 '+(xm+5).toFixed(1)+',21" fill="'+c+'"/>';
+      h+='<text x="'+xm.toFixed(1)+'" y="15" font-size="8.5" font-weight="700" fill="'+c+'" text-anchor="middle">E '+meas.toFixed(3)+'</text>';
+    }
+    svg.innerHTML=h;
+  }
+
+  /* ── 図：軸を含む断面（上下の間は省略）。山の角度・針の太さはピッチとの比で正しく描く ── */
+  function drawFig(o){
+    var g=o.g, P=o.P, dw=o.dw, sample=false;
+    if(!o.ok){ g=60; P=1.5; sample=true; }
+    var t=TY[tKey], b=g*Math.PI/360, tb=Math.tan(b), H=P/(2*tb);
+    var hc=t.crest? t.crest(H,P) : 7*H/8, hr=t.root? t.root(H,P) : H/4;
+    if(!(dw>0)) dw=P/(2*Math.cos(b));
+    var hw=(dw/2)/Math.sin(b), top=hw+dw/2, hp=P/(4*tb);
+    var face=Math.max(top,hc), hMax=face+0.28*P, hMin=Math.max(0,hr-0.22*P);
+    var s=Math.min(250/(3*P), 84/(hMax-hMin)), half=125/s;
+    var CX=168, YU=20+s*hMax, YL=232-s*hMax;
+    var h='', i;
+    function X(x){ return (CX+x*s).toFixed(1); }
+    function YUp(hh){ return (YU-hh*s).toFixed(1); }
+    function YLo(hh){ return (YL+hh*s).toFixed(1); }
+    function prof(off){
+      var pts=[], n0=Math.floor((-half-off)/P)-1, n1=Math.ceil((half-off)/P)+1, n, c, k, xs, hs;
+      for(n=n0;n<=n1;n++){
+        c=off+n*P; xs=[c-hc*tb,c-hr*tb,c+hr*tb,c+hc*tb]; hs=[hc,hr,hr,hc];
+        for(k=0;k<4;k++) pts.push([xs[k],hs[k]]);
+      }
+      var out=[], j, p, q, x;
+      for(j=0;j<pts.length;j++){
+        p=pts[j];
+        if(p[0]<-half){ q=pts[j+1]; if(q&&q[0]>-half){ x=-half; out.push([x,p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0])]); } continue; }
+        if(p[0]>half){ q=pts[j-1]; if(q&&q[0]<half){ x=half; out.push([x,q[1]+(p[1]-q[1])*(x-q[0])/(p[0]-q[0])]); } break; }
+        out.push(p);
+      }
+      return out;
+    }
+    function band(pts,Y,yEdge){
+      var d='M'+X(-half)+','+yEdge, j;
+      for(j=0;j<pts.length;j++) d+=' L'+X(pts[j][0])+','+Y(pts[j][1]);
+      d+=' L'+X(half)+','+yEdge+' Z';
+      return '<path d="'+d+'" fill="#E4EAEE" stroke="#1F3341" stroke-width="1.6" stroke-linejoin="round"/>';
+    }
+    var yBU=(YU-hMin*s).toFixed(1), yBL=(YL+hMin*s).toFixed(1);
+    h+='<defs><marker id="twAr" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 z" fill="#D63426"/></marker>'
+      +'<marker id="twArG" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 z" fill="#3E6E8E"/></marker></defs>';
+    h+=band(prof(0),YUp,yBU);
+    h+=band(prof(P/2),YLo,yBL);
+    /* 途中省略の波線 */
+    var zz='', yb1=+yBU+5, yb2=+yBL-5, xx;
+    for(i=0;i<=10;i++){ xx=CX-half*s+i*(2*half*s/10); zz+=(i?' L':'M')+xx.toFixed(1)+','+((i%2)? yb1+4 : yb1).toFixed(1); }
+    h+='<path d="'+zz+'" fill="none" stroke="#8FA2AF" stroke-width="1"/>';
+    zz='';
+    for(i=0;i<=10;i++){ xx=CX-half*s+i*(2*half*s/10); zz+=(i?' L':'M')+xx.toFixed(1)+','+((i%2)? yb2-4 : yb2).toFixed(1); }
+    h+='<path d="'+zz+'" fill="none" stroke="#8FA2AF" stroke-width="1"/>';
+    h+='<text x="'+CX+'" y="'+((yb1+yb2)/2+3.5).toFixed(1)+'" font-size="9" fill="#8FA2AF" text-anchor="middle">（中ほどは省略）</text>';
+    /* 有効径の位置 */
+    h+='<line x1="'+X(-half)+'" y1="'+YUp(hp)+'" x2="'+X(half)+'" y2="'+YUp(hp)+'" stroke="#3E6E8E" stroke-width="1" stroke-dasharray="5 3"/>';
+    h+='<line x1="'+X(-half)+'" y1="'+YLo(hp)+'" x2="'+X(half)+'" y2="'+YLo(hp)+'" stroke="#3E6E8E" stroke-width="1" stroke-dasharray="5 3"/>';
+    /* マイクロメータの面 */
+    var aw=1.15*P;
+    h+='<rect x="'+X(-aw)+'" y="'+(YU-(face+0.22*P)*s).toFixed(1)+'" width="'+(2*aw*s).toFixed(1)+'" height="'+(0.22*P*s).toFixed(1)+'" fill="#9AA9B3" stroke="#5B707E" stroke-width="1"/>';
+    h+='<rect x="'+X(-aw)+'" y="'+YLo(face)+'" width="'+(2*aw*s).toFixed(1)+'" height="'+(0.22*P*s).toFixed(1)+'" fill="#9AA9B3" stroke="#5B707E" stroke-width="1"/>';
+    /* 針 */
+    var bad=(top<hc);
+    var wc=bad? '#C9342A' : '#D63426';
+    h+='<circle cx="'+X(0)+'" cy="'+YUp(hw)+'" r="'+(dw/2*s).toFixed(1)+'" fill="#fff" stroke="'+wc+'" stroke-width="1.8"/>';
+    h+='<circle cx="'+X(-P/2)+'" cy="'+YLo(hw)+'" r="'+(dw/2*s).toFixed(1)+'" fill="#fff" stroke="'+wc+'" stroke-width="1.8"/>';
+    h+='<circle cx="'+X(P/2)+'" cy="'+YLo(hw)+'" r="'+(dw/2*s).toFixed(1)+'" fill="#fff" stroke="'+wc+'" stroke-width="1.8"/>';
+    h+='<text x="'+X(0)+'" y="'+(+YUp(hw)+3.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#D63426" text-anchor="middle">1</text>';
+    h+='<text x="'+X(-P/2)+'" y="'+(+YLo(hw)+3.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#D63426" text-anchor="middle">2</text>';
+    h+='<text x="'+X(P/2)+'" y="'+(+YLo(hw)+3.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#D63426" text-anchor="middle">3</text>';
+    /* 寸法：M（右）・E（左） */
+    var yMt=(YU-face*s), yMb=(YL+face*s), xM=CX+half*s+16, xE=CX-half*s-16;
+    h+='<line x1="'+xM.toFixed(1)+'" y1="'+yMt.toFixed(1)+'" x2="'+xM.toFixed(1)+'" y2="'+yMb.toFixed(1)+'" stroke="#D63426" stroke-width="1.5" marker-start="url(#twAr)" marker-end="url(#twAr)"/>';
+    h+='<line x1="'+X(aw)+'" y1="'+yMt.toFixed(1)+'" x2="'+(xM+4).toFixed(1)+'" y2="'+yMt.toFixed(1)+'" stroke="#D63426" stroke-width=".8"/>';
+    h+='<line x1="'+X(aw)+'" y1="'+yMb.toFixed(1)+'" x2="'+(xM+4).toFixed(1)+'" y2="'+yMb.toFixed(1)+'" stroke="#D63426" stroke-width=".8"/>';
+    var yEt=+YUp(hp), yEb=+YLo(hp);
+    h+='<line x1="'+xE.toFixed(1)+'" y1="'+yEt.toFixed(1)+'" x2="'+xE.toFixed(1)+'" y2="'+yEb.toFixed(1)+'" stroke="#3E6E8E" stroke-width="1.5" marker-start="url(#twArG)" marker-end="url(#twArG)"/>';
+    var ym=((yb1+yb2)/2);
+    var mTxt=(!sample&&isFinite(o.M))? 'M '+f3(o.M) : 'M', eTxt=(!sample&&isFinite(o.E))? 'E '+f3(o.E) : 'E';
+    h+='<text x="'+(xM-3).toFixed(1)+'" y="'+(ym+4).toFixed(1)+'" font-size="12" font-weight="700" fill="#D63426" text-anchor="end" stroke="#fff" stroke-width="3.5" paint-order="stroke">'+mTxt+'</text>';
+    h+='<text x="'+(xE+3).toFixed(1)+'" y="'+(ym+4).toFixed(1)+'" font-size="12" font-weight="700" fill="#3E6E8E" stroke="#fff" stroke-width="3.5" paint-order="stroke">'+eTxt+'</text>';
+    h+='<text x="30" y="246" font-size="8.5" fill="#3E6E8E">点線＝有効径の位置</text>';
+    h+='<text x="310" y="246" font-size="8.5" fill="#5B707E" text-anchor="end">灰色＝マイクロメータの面</text>';
+    if(bad) h+='<text x="'+CX+'" y="14" font-size="10" font-weight="700" fill="#C9342A" text-anchor="middle">針が山より低い：マイクロメータが山に当たる</text>';
+    else if(sample) h+='<text x="'+CX+'" y="14" font-size="9.5" fill="#5B707E" text-anchor="middle">図は例（60°・P1.5・最適な針）。入れると形が変わります</text>';
+    else h+='<text x="'+CX+'" y="14" font-size="9.5" fill="#5B707E" text-anchor="middle">山の角度 '+g+'°・P '+P+'・針 '+f3(dw)+'（ピッチとの比で描いています）</text>';
+    $('fig').innerHTML=h;
+  }
+
+  /* ── ねじの呼び：選ぶと d と P が入る。d・P が一覧のどれかと同じなら、その呼びを表示しておく ── */
+  function syncSel(){
+    var sel=$('selM'), d=num($('fD').value), P=num($('fP').value), i, o, v;
+    for(i=0;i<sel.options.length;i++){
+      o=sel.options[i]; if(!o.value) continue;
+      v=o.value.split(',');
+      if(tKey==='t60'&&Math.abs(Number(v[0])-d)<1e-9&&Math.abs(Number(v[1])-P)<1e-9){ if(sel.value!==o.value) sel.value=o.value; return; }
+    }
+    if(sel.value!=='') sel.value='';
+  }
+  $('selM').addEventListener('change',function(){
+    var v=this.value; if(!v) return;
+    var a=v.split(',');
+    if(tKey!=='t60') setType('t60');
+    $('fD').value=a[0]; $('fP').value=a[1];
+    fireInput($('fP'));
+  });
+  function blurLow3(){
+    var el=this; if(!isLow3(el.value)||!isFinite(mRef)) return;
+    var v=low3(el.value,mRef); if(!isFinite(v)) return;
+    el.value=f3(v); fireInput(el);
+  }
+  var mi;
+  for(mi=0;mi<MS.length;mi++) $(MS[mi]).addEventListener('blur',blurLow3);
+
+  /* ── つなぎ ── */
+  $('swT60').addEventListener('click',function(){ setType('t60'); });
+  $('swT55').addEventListener('click',function(){ setType('t55'); });
+  $('swT30').addEventListener('click',function(){ setType('t30'); });
+  $('swTx').addEventListener('click',function(){ setType('tx'); });
+  $('swAw').addEventListener('click',function(){ setAMode('w'); });
+  $('swAa').addEventListener('click',function(){ setAMode('a'); });
+  $('bBest').addEventListener('click',function(){
+    var g=angle(), P=num($('fP').value);
+    if(!(isFinite(g)&&P>0)) return;
+    $('fW').value=f3(P/(2*Math.cos(g*Math.PI/360)));
+    fireInput($('fW'));
+  });
+  var ids=['fG','fD','fP','fW','fA','fHi','fLo'].concat(MS), q;
+  for(q=0;q<ids.length;q++) $(ids[q]).addEventListener('input',recalc);
+  recalc();
+})();
+</script>
+
+<!-- ═══ 数字入力の補助（共通スニペット / 全ツール同一） ═══
+     ・数字キーパッド固定（inputmode）／全角数字・句点の自動半角化
+     ・数字以外（かな・英字・記号）の混入を自動で除去
+     ・± ボタン … 数字キーパッドに無いマイナスを入力
+     ・✕ ボタン … 欄をまとめて消去
+     ・「5 43」のような度分秒のスペース区切りはそのまま通します
+     ・DOM構造は変更しません（再描画するツールでも壊れません）        -->
+<style>
+  /* ═══ 自前キーボード（v72 / 全ツール共通）═══ */
+  /* ★v100まで、ここに<セレクタの無い断片>が残っていた（v72からの取りこぼし）。
+     CSSは「{ が来るまでがセレクタ」なので、その断片が次の規則まで飲み込み、
+     body.kbon .kt-aid ごと無効にしていた。v101で断片を削除。
+     ±の浮動バーは inputmode="none" のせいで元々作られず実害は無かったが、
+     規則が効かない状態は残さない。 */
+  body.kbon .kt-aid{display:none!important}   /* 共通の±浮動ボタンは重複するので隠す */
+
+  .kpad{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#EDF1F3;
+    border-top:2px solid var(--ink);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    display:none;-webkit-user-select:none;user-select:none;
+    box-shadow:0 -6px 18px rgba(31,51,65,.16)}
+  .kpad.on{display:block}
+  .kpHead{display:flex;align-items:center;gap:6px;padding:2px 2px 6px}
+  .kpName{flex:1;min-width:0;font-size:12px;font-weight:700;color:#1F3341;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpHead button.sep{margin-left:8px}
+  .kpHead button{flex:none;width:40px;height:32px;font:inherit;font-size:13px;
+    background:#fff;border:1px solid #C9D3DA;border-radius:7px;color:#1F3341;cursor:pointer}
+  .kpGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .kpGrid button{font:inherit;font-size:19px;font-weight:700;color:#1F3341;background:#fff;
+    border:1px solid #C9D3DA;border-radius:9px;min-height:46px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .kpGrid button:active{background:#DCE4E8}
+  .kpGrid button.fn{font-size:13px;font-weight:700;color:#5B707E;background:#F7F9FA}
+  .kpGrid button.go{background:var(--ink);color:#fff;border-color:var(--ink);font-size:14px}
+  .kpGrid button.del{color:var(--red)}
+  .kpGrid button.nx{font-size:13px;color:#1F3341;background:#F7F9FA}
+
+  /* ── 電卓（v97）──
+     計算モードのキーと式の帯は、ふだんは出さない。 */
+  .kpHead button.calcBtn{width:auto;padding:0 12px;font-weight:700}
+  .kpHead button.calcBtn[aria-pressed="true"]{background:#1F3341;color:#fff;border-color:#1F3341}
+  .kpCalc{display:none;align-items:baseline;gap:8px;background:#fff;
+    border:1px solid #C9D3DA;border-radius:8px;padding:7px 10px;margin:0 2px 6px;
+    min-height:34px;overflow:hidden}
+  .kpad.calcon .kpCalc{display:flex}
+    /* ★v97 は direction:rtl を入れていた。長い式で右端(いま打った側)を
+     見せるつもりだったが、この指定は<式の並びそのもの>を右から左にする。
+     100÷2 が 2÷100 に見え、割り算で取り違える。実機で発覚(v98)。
+     並びは必ず左から右。長い式は JS で右端へスクロールさせる。 */
+  .kpExp{flex:1;min-width:0;font-size:17px;font-weight:700;color:#1F3341;
+    text-align:left;white-space:nowrap;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .kpExp::-webkit-scrollbar{display:none}
+  .kpEq{flex:none;font-size:12px;color:#5B707E}
+  .kpEq.bad{color:#B23B2E;font-weight:700}
+  .kpGrid button.cop{display:none}
+  .kpad.calcon .kpGrid button.cop{display:block}
+  .kpad.calcon .kpGrid button.ceq{grid-column:span 4;background:var(--ink);color:#fff;
+    border-color:var(--ink);font-size:14px}
+  .kpad.calcon .kpGrid button.ceq:disabled{background:#C9D3DA;border-color:#C9D3DA;color:#F2F6F8}
+  .kpGrid button.cop{font-size:20px;font-weight:700;color:#1F3341;background:#F7F9FA}
+  /* v99: 計算モードのあいだだけ意味が変わるキー */
+  .kpGrid button.ceq2{font-size:22px;font-weight:700;color:#fff;background:var(--ink);
+    border-color:var(--ink)}
+  .kpGrid button.ceq2:disabled{background:#C9D3DA;border-color:#C9D3DA;color:#F2F6F8}
+  .kpHead button.paren{font-size:20px;font-weight:700;color:#1F3341}
+
+  /* ── 計算モードは<色＋文字＋形>の3つで示す（v100）──
+     色だけに頼らない。手袋・明るい工場・画面の見え方は人によって違う。
+       色 … キーボードの帯全体を濃紺にする
+       文字 … 見出しに「電卓」、「計算」ボタンが反転、式の帯が出る
+       形 … ＝ と ( ) が現れる（キーの並びが変わる） */
+  .kpad.calcon{background:#1F3341;border-top-color:#0E1B24}
+  .kpad.calcon .kpHead{color:#F2F6F8}
+  .kpad.calcon .kpName{color:#F2F6F8}
+  .kpad.calcon .kpHead button{background:#33506A;border-color:#4A6B87;color:#F2F6F8}
+  .kpad.calcon .kpHead button.calcBtn[aria-pressed="true"]{background:#F2F6F8;color:#1F3341;border-color:#F2F6F8}
+  .kpad.calcon .kpHead button.paren{color:#fff}
+  .kpad.calcon .kpCalc{border-color:#4A6B87}
+  .kpad.calcon .kpGrid button{border-color:#4A6B87}
+  .kpad.calcon .kpGrid button.cop{background:#33506A;color:#fff;border-color:#4A6B87}
+
+  /* ── 電卓を常に出しておくボタン（v98）──
+     置き場所はトップの設定で選ぶ。キーボードが開いているあいだは隠す
+     （キーボードの上にも「計算」があるので二重になり、指の下にも来る）。 */
+  .calcFab{position:fixed;z-index:55;display:none;align-items:center;gap:6px;
+    font:inherit;font-size:13px;font-weight:700;color:#fff;background:#1F3341;
+    border:2px solid #fff;border-radius:999px;padding:11px 16px;min-height:48px;
+    box-shadow:0 3px 12px rgba(31,51,65,.28);cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .calcFab:active{background:#33506A}
+  .calcFab.br{display:flex;right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  .calcFab.bl{display:flex;left:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  .calcFab.tr{display:flex;right:14px;top:14px}
+  .calcFab.tl{display:flex;left:14px;top:14px}
+  /* 下のバー: 画面いっぱいの帯。body の下余白は JS で確保する。 */
+  .calcFab.bar{display:flex;left:0;right:0;bottom:0;justify-content:center;
+    border-radius:0;border:none;border-top:2px solid #33506A;
+    padding:13px 16px calc(13px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(31,51,65,.18)}
+  .calcFab .cfIco{font-size:16px;line-height:1}
+  body.kbon-open .calcFab, .kpad.on ~ .calcFab{display:none !important}
+  @media print{.calcFab{display:none !important}}
+
+  /* 大きさの切替（v70／v74で見直し）。押しやすさは端末と手袋で変わるので端末ごとに選ぶ。
+     v74: 40px の「小」は手袋で押しにくく使われないため廃止し、上に「特大」を足した。
+          中=46px(旧 中) / 大=56px(旧 大) / 特大=66px(新規)。
+          保存値 "s" は loadSize() で "m" に引き上げる(端末に残っていても小に戻らない)。 */
+  .kpad.kp-m .kpGrid{gap:5px}
+  .kpad.kp-m .kpGrid button{min-height:46px;font-size:19px}
+  .kpad.kp-l .kpGrid{gap:6px}
+  .kpad.kp-l .kpGrid button{min-height:56px;font-size:22px}
+  .kpad.kp-l .kpGrid button.fn,.kpad.kp-l .kpGrid button.nx{font-size:14px}
+  .kpad.kp-l .kpGrid button.go{font-size:15px}
+  .kpad.kp-l .kpHead button{height:36px;width:44px}
+  .kpad.kp-l .kpName{font-size:13px}
+  .kpad.kp-xl .kpGrid{gap:7px}
+  .kpad.kp-xl .kpGrid button{min-height:66px;font-size:26px;border-radius:11px}
+  .kpad.kp-xl .kpGrid button.fn,.kpad.kp-xl .kpGrid button.nx{font-size:15px}
+  .kpad.kp-xl .kpGrid button.go{font-size:16px}
+  .kpad.kp-xl .kpHead button{height:40px;width:48px;font-size:15px}
+  .kpad.kp-xl .kpName{font-size:14px}
+  .kt-aid{
+    position:absolute;z-index:9998;display:none;gap:4px;
+    background:#1F3341;border-radius:8px;padding:3px;
+    box-shadow:0 3px 10px rgba(0,0,0,.28);
+  }
+  .kt-aid.on{display:flex}
+  .kt-aid button{
+    -webkit-appearance:none;appearance:none;border:none;
+    background:#2C4353;color:#fff;font:inherit;font-size:14px;font-weight:700;
+    line-height:1;padding:8px 12px;border-radius:5px;cursor:pointer;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  .kt-aid button:active{background:#D63426}
+  @media print{.kt-aid{display:none !important}}
+</style>
+<script>
+(function(){
+  "use strict";
+
+  /* ── 対象の判定 ── */
+  function mode(el){
+    return (el && el.tagName==="INPUT" && !el.readOnly && !el.disabled)
+      ? (el.getAttribute("inputmode")||"") : "";
+  }
+  function isNum(el){ var m=mode(el); return m==="decimal"||m==="numeric"; }
+  function isDec(el){ return mode(el)==="decimal"; }
+
+  /* ── 全角→半角（かなキーボードで打たれた場合の救済） ── */
+  function toHalf(v){
+    return v
+      .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-65248); })
+      .replace(/[．。･・]/g, ".")
+      .replace(/[－−―ーｰ‐–—]/g, "-")
+      .replace(/[\u3000]/g, " ");
+  }
+
+  /* ── 数字だけに整える（空白区切りは温存＝度分秒入力を壊さない） ── */
+  function clean(v, dec){
+    var toks = toHalf(v).split(" "), out = [], i, t, neg, k;
+    for(i=0;i<toks.length;i++){
+      t = toks[i];
+      neg = (i===0) && t.charAt(0)==="-";
+      t = t.replace(/[^0-9.]/g, "");
+      if(!dec) t = t.replace(/\./g, "");
+      else {
+        k = t.indexOf(".");
+        if(k>=0) t = t.slice(0,k+1) + t.slice(k+1).replace(/\./g,"");
+      }
+      out.push((neg?"-":"") + t);
+    }
+    return out.join(" ");
+  }
+
+  /* ── 入力の監視（捕捉フェーズ＝各ツールの計算処理より先に整える） ── */
+  document.addEventListener("input", function(e){
+    var el = e.target;
+    if(!isNum(el)) return;
+    var v = el.value, c = clean(v, isDec(el));
+    if(c === v) return;
+    var p = el.selectionStart, d = v.length - c.length;
+    el.value = c;
+    try{ el.setSelectionRange(Math.max(0,p-d), Math.max(0,p-d)); }catch(err){}
+  }, true);
+
+  /* ── ± / ✕ の浮動ボタン（DOMを包まないので再描画に強い） ── */
+  var bar=null, cur=null, sign=null;
+
+  function notify(el){
+    var ev;
+    try{ ev = new Event("input", {bubbles:true}); }
+    catch(err){ ev = document.createEvent("Event"); ev.initEvent("input", true, false); }
+    el.dispatchEvent(ev);
+    try{ ev = new Event("change", {bubbles:true}); }
+    catch(err){ ev = document.createEvent("Event"); ev.initEvent("change", true, false); }
+    el.dispatchEvent(ev);
+  }
+  /* 押した瞬間に実行する。既定動作を止めることで入力欄のフォーカス（＝
+     数字キーパッド）を保ったまま操作でき、ゴーストクリックも防げる。   */
+  function act(e){
+    e.preventDefault();
+    var b = e.target, a, v;
+    while(b && b !== bar && b.tagName !== "BUTTON") b = b.parentNode;
+    if(!b || b === bar || !cur) return;
+    a = b.getAttribute("data-a");
+    if(a === "clr") cur.value = "";
+    else {
+      v = cur.value;
+      cur.value = (v.charAt(0) === "-") ? v.slice(1) : ("-" + v);
+    }
+    notify(cur);
+    try{ cur.focus(); }catch(err){}
+    place();
+  }
+
+  function build(){
+    bar = document.createElement("div");
+    bar.className = "kt-aid";
+    bar.innerHTML =
+      '<button type="button" data-a="sign" aria-label="符号を反転">±</button>'+
+      '<button type="button" data-a="clr" aria-label="この欄を消去">✕</button>';
+    document.body.appendChild(bar);
+    sign = bar.querySelector('[data-a="sign"]');
+    if(window.PointerEvent){
+      bar.addEventListener("pointerdown", act);
+    } else {
+      bar.addEventListener("mousedown", act);
+      bar.addEventListener("touchstart", act, {passive:false});
+    }
+  }
+
+  function hide(){ if(bar) bar.className = "kt-aid"; cur = null; }
+
+  function place(){
+    if(!cur || !bar) return;
+    if(!document.contains(cur)){ hide(); return; }   /* 再描画で消えた場合 */
+    bar.className = "kt-aid on";
+    var r = cur.getBoundingClientRect();
+    var bw = bar.offsetWidth, bh = bar.offsetHeight;
+    var top = r.top - bh - 6;
+    if(top < 4) top = r.bottom + 6;
+    var left = r.right - bw;
+    if(left < 4) left = 4;
+    bar.style.left = (left + (window.pageXOffset||0)) + "px";
+    bar.style.top  = (top  + (window.pageYOffset||0)) + "px";
+  }
+
+  document.addEventListener("focusin", function(e){
+    if(!isNum(e.target)){ hide(); return; }
+    cur = e.target;
+    if(!bar) build();
+    sign.style.display = isDec(cur) ? "" : "none";   /* 整数欄には ± を出さない */
+    place();
+  });
+  document.addEventListener("focusout", function(){
+    setTimeout(function(){ if(document.activeElement !== cur) hide(); }, 0);
+  });
+  window.addEventListener("scroll", function(){ if(cur) place(); }, true);
+  window.addEventListener("resize", function(){ if(cur) place(); });
+})();
+</script>
+<script>
+(function(){
+  function fire(el,t){
+    try{ el.dispatchEvent(new Event(t,{bubbles:true})); }
+    catch(e){ var ev=document.createEvent('Event'); ev.initEvent(t,true,true); el.dispatchEvent(ev); }
+  }
+  function clickText(within,text){
+    var cont = within ? document.querySelector(within) : document;
+    if(!cont) return;
+    var all=cont.querySelectorAll('button,[class*="chip"],span,a,div,li'), target=String(text), j,e;
+    for(j=0;j<all.length;j++){
+      e=all[j];
+      if(e.textContent.trim()===target && (e.children.length===0 || e.tagName==='BUTTON')){ e.click(); return; }
+    }
+  }
+  window.tryExample=function(btn){
+    var raw=btn.getAttribute('data-ex'); if(!raw) return;
+    var cfg; try{ cfg=JSON.parse(raw); }catch(e){ return; }
+    var steps=cfg.set||[], i, it, el, k, fns, f, fn;
+    for(i=0;i<steps.length;i++){
+      it=steps[i];
+      if(it.click){ var c=document.querySelector(it.click); if(c) c.click(); continue; }
+      if(it.clickText){ clickText(it.within, it.clickText); continue; }
+      if(it.setState){ if(window.S){ for(k in it.setState){ window.S[k]=it.setState[k]; } }
+        fns=(it.apply||'').split(';'); for(f=0;f<fns.length;f++){ fn=fns[f].replace(/^\s+|\s+$/g,''); if(fn && typeof window[fn]==='function'){ try{ window[fn](); }catch(e){} } }
+        continue; }
+      el = it.sel ? document.querySelector(it.sel) : document.getElementById(it.id);
+      if(!el) continue;
+      el.value=String(it.v);
+      fire(el, el.tagName==='SELECT' ? 'change' : 'input');
+    }
+    var gd=btn; while(gd && !(gd.classList && gd.classList.contains('guide'))) gd=gd.parentNode;
+    if(gd) gd.open=false;
+    var fig=document.querySelector('svg#fig, svg#dwg, figure svg, #fig, #dwg');
+    if(fig && fig.scrollIntoView) fig.scrollIntoView({behavior:'smooth',block:'center'});
+  };
+})();
+</script>
+
+<script>
+/* ═══ 一括消去の共通処理（全ツール共通 / 確認ダイアログは使いません）═══
+     1回目 … ボタンが「もう一度押すと消去」に変わります（3秒で自動解除）
+     2回目 … 最初の状態に戻します
+     ※ 確認ポップアップ（ダイアログ）はPWA等で無効化されるため使いません      */
+(function(){
+  "use strict";
+  var KEY = "";   /* このツールは保存を持たないため、再読み込みだけで初期状態に戻ります */
+  window.armClear = function(btn){
+    if(!btn || !btn.getAttribute) return;
+    if(!btn.getAttribute("data-armed")){
+      btn.setAttribute("data-armed","1");
+      if(!btn.getAttribute("data-lbl")) btn.setAttribute("data-lbl", btn.textContent);
+      btn.textContent = "もう一度押すと消去";
+      if(btn.classList) btn.classList.add("arm");
+      setTimeout(function(){
+        if(btn.getAttribute("data-armed")){
+          btn.removeAttribute("data-armed");
+          btn.textContent = btn.getAttribute("data-lbl");
+          if(btn.classList) btn.classList.remove("arm");
+        }
+      }, 3000);
+      return;
+    }
+    btn.removeAttribute("data-armed");
+    if(btn.classList) btn.classList.remove("arm");
+    if(btn.getAttribute("data-lbl")) btn.textContent = btn.getAttribute("data-lbl");
+    if(KEY){ try{ localStorage.removeItem(KEY); }catch(e){} }
+    try{ location.reload(); }catch(e){}
+  };
+})();
+</script>
+<style>
+/* ═══ 記入例（薄字）を入力値と見分ける（v57 / 全ツール共通）═══
+     薄字が入力値と同じ書体（太字・大きめ・右寄せ）で出ていたため、
+     入力済みに見えていた。色の濃さだけだと現場の照明や斜めからの視認で差が消えるので、
+     太さ・大きさ・傾きも変えて別物にする。                                    */
+::placeholder{color:#AEBBC4;font-weight:400;font-size:.82em;font-style:italic;opacity:1}
+::-webkit-input-placeholder{color:#AEBBC4;font-weight:400;font-size:.82em;font-style:italic;opacity:1}
+::-moz-placeholder{color:#AEBBC4;font-weight:400;font-size:.82em;font-style:italic;opacity:1}
+/* 未入力の欄は下線を破線に（入っている欄＝実線）。入力中は元の色を邪魔しない。 */
+input.kt-empty:not(:focus){border-bottom-style:dashed !important;border-bottom-color:#C2CED6 !important}
+td input.kt-empty:not(:focus){border-style:dashed !important;border-color:#C9D3DA !important}
+</style>
+<script>
+/* ═══ 未入力の欄に印をつける（v57 / 全ツール共通）═══
+     数字を入れる欄（inputmode 付き）だけを対象にする。
+     行を作り直すツールがあるので、DOMの変化も見張って付け直す。            */
+(function(){
+  "use strict";
+  function hasCls(el){ return (" "+(el.className||"")+" ").indexOf(" kt-empty ")>=0; }
+  function mark(el){
+    if(!el||el.tagName!=="INPUT") return;
+    if(!el.getAttribute("inputmode")) return;
+    if(el.readOnly||el.disabled) return;
+    var empty=((el.value||"").replace(/\s/g,"")==="");
+    var has=hasCls(el);
+    if(empty&&!has) el.className=((el.className||"")+" kt-empty").replace(/^\s+/,"");
+    else if(!empty&&has) el.className=(" "+el.className+" ").replace(" kt-empty "," ").replace(/^\s+|\s+$/g,"");
+  }
+  function scan(){
+    var ns=document.getElementsByTagName("input"),i;
+    for(i=0;i<ns.length;i++) mark(ns[i]);
+  }
+  /* 捕捉フェーズ＝打った欄をすぐ反映。浮上フェーズ＝ツールが行を作り直した後に拾う。 */
+  document.addEventListener("input",function(e){ mark(e.target); },true);
+  document.addEventListener("input",scan,false);
+  document.addEventListener("change",scan,false);
+  document.addEventListener("click",scan,false);
+  if(window.MutationObserver){
+    try{
+      new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+    }catch(e){}
+  }
+  scan();
+  setTimeout(scan,0);
+})();
+</script>
+
+<!-- 電卓を常に出しておくボタン（v98）。置き場所はトップの設定で選ぶ。 -->
+<button type="button" class="calcFab off" id="calcFab" aria-label="電卓を開く">
+  <span class="cfIco">🖩</span><span class="cfTxt">電卓</span>
+</button>
+
+<div class="kpad" id="kpad" aria-hidden="true">
+  <div class="kpHead">
+    <span class="kpName" id="kpName">—</span>
+    <button type="button" data-a="left" aria-label="1つ左へ">←</button>
+    <button type="button" data-a="right" aria-label="1つ右へ">→</button>
+    <button type="button" data-a="prev" class="sep" aria-label="前の欄">▲</button>
+    <button type="button" data-a="next" aria-label="次の欄">▼</button>
+    <button type="button" data-a="calc" id="kpCalcBtn" class="sep calcBtn" aria-pressed="false" aria-label="電卓を使う">計算</button>
+  </div>
+  <!-- 計算モードの式（v97）。ここに出るあいだ、欄の数字は変わらない。 -->
+  <div class="kpCalc" id="kpCalc" aria-live="polite">
+    <span class="kpExp" id="kpExp">0</span>
+    <span class="kpEq" id="kpEqv"></span>
+  </div>
+  <div class="kpGrid" id="kpGrid">
+    <button type="button" data-a="d" data-v="7">7</button>
+    <button type="button" data-a="d" data-v="8">8</button>
+    <button type="button" data-a="d" data-v="9">9</button>
+    <button type="button" data-a="bs" class="fn del">⌫</button>
+    <button type="button" data-a="d" data-v="4">4</button>
+    <button type="button" data-a="d" data-v="5">5</button>
+    <button type="button" data-a="d" data-v="6">6</button>
+    <button type="button" data-a="clr" class="fn">C</button>
+    <button type="button" data-a="d" data-v="1">1</button>
+    <button type="button" data-a="d" data-v="2">2</button>
+    <button type="button" data-a="d" data-v="3">3</button>
+    <button type="button" data-a="next" class="fn nx">次へ ▼</button>
+    <button type="button" data-a="sign" class="fn">±</button>
+    <button type="button" data-a="d" data-v="0">0</button>
+    <button type="button" data-a="d" data-v=".">.</button>
+    <button type="button" data-a="done" class="go">閉じる</button>
+    <!-- 計算モードのときだけ出る（v97） -->
+    <button type="button" data-a="op" data-v="÷" class="cop">÷</button>
+    <button type="button" data-a="op" data-v="×" class="cop">×</button>
+    <button type="button" data-a="op" data-v="-" class="cop">−</button>
+    <button type="button" data-a="op" data-v="+" class="cop">＋</button>
+    <button type="button" data-a="eq" class="cop ceq">＝ この欄に入れる</button>
+  </div>
+</div>
+<script>
+/* ═══ 自前キーボード（v72 / 全ツール共通）═══
+   狙い: 機種やOSでキーボードが違う問題をなくす。押しやすい大きさにする。
+        「空白」キーを自分で置けるので、度分入力（5 43）も打てる。
+   要点:
+   ・OS のキーボードを出さないために inputmode="none" にする。
+     元の inputmode は data-im に退避し、OS標準へ戻すときに復元する。
+   ・押した瞬間に preventDefault してフォーカスを奪わない
+     （奪うと欄が閉じてしまう。共通の±浮動ボタンと同じ考え方）。
+   ・穴の欄は後から増えるので、focusin の委譲で拾う。
+   ・入力後に input イベントを投げる（oninput="calc()" を動かすため）。 */
+(function(){
+  "use strict";
+  /* 保存キーはツール名を含めない＝<全ツール共通>。
+     キーの大きさも使う／使わないも、手と手袋と端末で決まるもので、
+     ツールごとに変わる理由がない。同じサイト内なら保存先は共通なので、
+     このキー名にしておけば他ツールへ広げたとき移行作業が要らない。 */
+  var KEY="kensa-kbd";
+  var ZKEY="kensa-kbd-size";
+  var OLDKEY="kensa-kbd-27", OLDZKEY="kensa-kbd-27-size";   /* v70以前からの引き継ぎ */
+  /* 切替のボタンはこのツールには無い。設定はポータル(トップ)の一番下でまとめて行う。
+     一度きりの設定のために全ツールの画面を長くしないため（v72）。 */
+  var pad=document.getElementById("kpad");
+  var grid=document.getElementById("kpGrid");
+  var head=pad?pad.querySelector(".kpHead"):null;
+  var nameEl=document.getElementById("kpName");
+  if(!pad||!grid) return;
+  var cur=null, on=true, size="m";
+
+  /* ── キーの音（v73／音量は v76）──
+     Web Audio で端末の中だけで作る短い電子音（音声ファイルなし・送信なし）。
+     既定は鳴らさない。設定はトップの「キーボードの設定」（保存キー kensa-kbd-snd、
+     音も「人と端末」の性質なのでツール名は含めない）。
+     AudioContext はユーザー操作の中で初回に作る（iOS の自動再生制限のため）。
+     注意: iOS はマナーモード中は Web Audio ごと消音される（仕様。故障ではない）。 */
+  var SKEY="kensa-kbd-snd";
+  /* 保存値は "0"=鳴らさない / "s"=小 / "m"=中 / "l"=大（v76）。
+     v75以前の "1"（＝鳴らす。音が小さいという指摘があった）は「大」として読む。
+     数字と英字で世代が見分けられるので、新旧の取り違えが起きない。 */
+  var SVOL={s:0.20,m:0.40,l:0.70};
+  var svol=0;
+  try{
+    var sv0=localStorage.getItem(SKEY);
+    if(sv0==="1") svol=SVOL.l;                 /* v75以前からの引き継ぎ */
+    else if(SVOL[sv0]) svol=SVOL[sv0];
+  }catch(e){}
+  var sndCtx=null;
+  function beep(){
+    if(!svol) return;
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      if(!sndCtx) sndCtx=new AC();
+      if(sndCtx.state==="suspended"&&sndCtx.resume) sndCtx.resume();
+      var t=sndCtx.currentTime;
+      var o=sndCtx.createOscillator(), gg=sndCtx.createGain();
+      /* 三角波（v76）。サイン波は倍音がなく、スマホの小さいスピーカーでは
+         同じ振幅でも小さく聞こえるため差し替えた。高さは従来どおり C6。 */
+      o.type="triangle"; o.frequency.value=1046.5;
+      gg.gain.setValueAtTime(0.0001,t);
+      gg.gain.exponentialRampToValueAtTime(svol,t+0.006);
+      gg.gain.exponentialRampToValueAtTime(0.0001,t+0.090);   /* 90ms */
+      o.connect(gg); gg.connect(sndCtx.destination);
+      o.start(t); o.stop(t+0.105);
+    }catch(e){}
+  }
+
+
+  function load(){
+    try{
+      var v=localStorage.getItem(KEY);
+      if(v===null){                        /* 旧キーがあれば引き継ぐ */
+        var o=localStorage.getItem(OLDKEY);
+        if(o!==null){ localStorage.setItem(KEY,o); localStorage.removeItem(OLDKEY); v=o; }
+      }
+      return v===null? true : v==="1";
+    }catch(e){ return true; }
+  }
+  function save(){ try{ localStorage.setItem(KEY,on?"1":"0"); }catch(e){} }
+  function loadSize(){
+    try{
+      var v=localStorage.getItem(ZKEY);
+      if(v===null){                        /* 旧キーがあれば引き継ぐ */
+        var o=localStorage.getItem(OLDZKEY);
+        if(o!==null){ localStorage.setItem(ZKEY,o); localStorage.removeItem(OLDZKEY); v=o; }
+      }
+      if(v==="s"){ v="m"; localStorage.setItem(ZKEY,v); }   /* v74: 小は廃止→中へ */
+      return (v==="m"||v==="l"||v==="xl")? v : "m";
+    }catch(e){ return "m"; }
+  }
+  function saveSize(){ try{ localStorage.setItem(ZKEY,size); }catch(e){} }
+  function applySize(){
+    pad.className=(pad.className.indexOf("on")>=0? "kpad on ":"kpad ")+"kp-"+size+
+      (pad.className.indexOf("calcon")>=0? " calcon":"");
+    /* 高さが変わるので、開いているなら下の余白を取り直す */
+    if(pad.className.indexOf("on")>=0) document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+  }
+
+  function targets(){
+    var all=document.querySelectorAll("input"), out=[], i, el, im;
+    for(i=0;i<all.length;i++){
+      el=all[i];
+      /* 退避した data-im を先に見る。inputmode は "none" に差し替わっているため、
+         先に読むと対象が1つも見つからず、▲▼ の移動ができなくなる。 */
+      im=el.getAttribute("data-im")||el.getAttribute("inputmode")||"";
+      if((im==="decimal"||im==="numeric") && !el.disabled && !el.readOnly && el.offsetParent!==null) out.push(el);
+    }
+    return out;
+  }
+  /* OS のキーボードを止める／戻す */
+  function apply(){
+    var all=document.querySelectorAll("input"), i, el, im;
+    for(i=0;i<all.length;i++){
+      el=all[i];
+      im=el.getAttribute("inputmode");
+      if(on){
+        if(im==="decimal"||im==="numeric"){
+          el.setAttribute("data-im",im);
+          el.setAttribute("inputmode","none");
+        }
+      }else{
+        if(el.getAttribute("data-im")){
+          el.setAttribute("inputmode",el.getAttribute("data-im"));
+          el.removeAttribute("data-im");
+        }
+      }
+    }
+    document.body.className=on? "kbon":"";
+    if(!on) hide();
+  }
+  /* 穴の欄は後から作られるので、開くたびに掛け直す */
+  function reapply(){ if(on) apply(); }
+
+  function labelOf(el){
+    var d=el.parentNode, l=d?d.querySelector("label.f"):null;
+    if(l) return l.textContent;
+    var th, tb=el.closest? el.closest("td"):null;
+    if(tb) return "\u8868\u306e\u6b04";
+    return "\u6570\u5024";
+  }
+  function show(el){
+    /* 別の欄に移ったら計算はやめる。式はその欄の数字から始めるものなので、
+       持ち越すと「どの欄の計算か」が分からなくなる。 */
+    if(cur!==el&&calcOn) calcSet(false);
+    cur=el;
+    nameEl.textContent=labelOf(el);
+    pad.className="kpad on kp-"+size+(calcOn?" calcon":"");
+    pad.setAttribute("aria-hidden","false");
+    setTimeout(function(){ fabPaint(); },0);
+    document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+    try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){}
+  }
+  function hide(){
+    calcOn=false; expr="";
+    /* ★入力モードの切り替え（apply→hide）でもここを通る。
+       戻しておかないと ＝ ( ) の文字が残ったままになる(v99)。 */
+    calcKeys(false);
+    setTimeout(function(){ fabPaint(); },0);
+    if(calcBtn) calcBtn.setAttribute("aria-pressed","false");
+    pad.className="kpad kp-"+size;
+    pad.setAttribute("aria-hidden","true");
+    document.body.style.paddingBottom="";
+    cur=null;
+  }
+  function fire(el){
+    var ev;
+    try{ ev=new Event("input",{bubbles:true}); }
+    catch(e){ ev=document.createEvent("Event"); ev.initEvent("input",true,false); }
+    el.dispatchEvent(ev);
+  }
+  function caret(el){
+    var a,b;
+    try{ a=el.selectionStart; b=el.selectionEnd; }catch(e){}
+    if(typeof a!=="number"){ a=el.value.length; b=a; }
+    return [a,b];
+  }
+  function put(el,txt){
+    var c=caret(el), v=el.value;
+    el.value=v.slice(0,c[0])+txt+v.slice(c[1]);
+    var p=c[0]+txt.length;
+    try{ el.setSelectionRange(p,p); }catch(e){}
+    fire(el);
+  }
+  function backsp(el){
+    var c=caret(el), v=el.value, p;
+    if(c[0]!==c[1]){ el.value=v.slice(0,c[0])+v.slice(c[1]); p=c[0]; }
+    else if(c[0]>0){ el.value=v.slice(0,c[0]-1)+v.slice(c[0]); p=c[0]-1; }
+    else return;
+    try{ el.setSelectionRange(p,p); }catch(e){}
+    fire(el);
+  }
+  function sign(el){
+    var v=el.value;
+    el.value=(v.charAt(0)==="-")? v.slice(1) : ("-"+v);
+    fire(el);
+  }
+  function move(step){
+    if(!cur) return;
+    var t=targets(), i=-1, k;
+    for(k=0;k<t.length;k++) if(t[k]===cur){ i=k; break; }
+    if(i<0) return;
+    var n=t[i+step];
+    if(!n){ return; }
+    n.focus();
+    try{ n.setSelectionRange(n.value.length,n.value.length); }catch(e){}
+    show(n);
+  }
+
+  /* ══ 電卓（v97）══
+     狙い: 「半分にする」ような計算のために電卓アプリへ移らなくて済むように。
+     ★ここで組み立てている式は<電卓の中だけ>のもの。＝を押すまで欄は変えない。
+       途中の数字を欄へ書くと、ツールがその値で計算し直してしまう。
+     ★右端スワイプで出す案は採らなかった。iOS Safari も Android Chrome も
+       端からのスワイプが「戻る／進む」で、取り合いになるため。 */
+  var calcOn=false, expr="";
+  var expEl=document.getElementById("kpExp");
+  var eqEl=document.getElementById("kpEqv");
+  var calcBtn=document.getElementById("kpCalcBtn");
+
+  /* 式の読み取り（v99でかっこに対応）。
+     戻り値は {v:数} か {err:理由}。理由が分かれば断り書きを分けられる。
+     ★eval は使わない。読み取りは <式→項→因子> の形。
+       因子 … 数 / (式) / −因子
+       項   … 因子 を × ÷ でつなぐ
+       式   … 項 を + − でつなぐ
+     組み込む前に dev/calc_probe2.js で43項目を単体で確かめてある。 */
+  function calcTok(s){
+    var t=[], num="", i, c;
+    for(i=0;i<s.length;i++){
+      c=s.charAt(i);
+      if(c>="0"&&c<="9"){ num+=c; continue; }
+      /* ★小数点が2つある数(1.2.3)は parseFloat が 1.2 として通してしまう。
+         打ち間違いが静かに別の数になるので弾く。 */
+      if(c==="."){ if(num.indexOf(".")>=0) return null; num+=c; continue; }
+      if(c===" ") continue;
+      if(num!==""){ if(num===".") return null; t.push(parseFloat(num)); num=""; }
+      if("+-×÷()".indexOf(c)<0) return null;
+      t.push(c);
+    }
+    if(num!==""){ if(num===".") return null; t.push(parseFloat(num)); }
+    return t;
+  }
+  function calcParen(s){
+    var i, c, n=0;
+    for(i=0;i<s.length;i++){
+      c=s.charAt(i);
+      if(c==="(") n++;
+      else if(c===")"){ n--; if(n<0) return "extra"; }
+    }
+    return n>0? "open" : "ok";
+  }
+  function calcRun(s){
+    if(s==="") return {err:"empty"};
+    if(calcParen(s)!=="ok") return {err:"paren"};
+    var t=calcTok(s);
+    if(t===null) return {err:"partial"};
+    var p=0, div0=false;
+    function peek(){ return p<t.length? t[p] : null; }
+    function factor(){
+      var c=peek(), v;
+      if(c===null) return null;
+      if(c==="-"){ p++; v=factor(); return v===null? null : -v; }
+      /* ★頭の「＋」は受け付けない。1++2 が 1+(+2)=3 として通ってしまい、
+         二度押しの打ち間違いが黙って計算される。負の数のための「−」だけ許す。 */
+      if(c==="("){ p++; v=expr(); if(v===null) return null;
+                   if(peek()!==")") return null; p++; return v; }
+      if(typeof c==="number"){ p++; return c; }
+      return null;
+    }
+    function term(){
+      var v=factor(), op, r;
+      if(v===null) return null;
+      while(peek()==="×"||peek()==="÷"){
+        op=t[p++]; r=factor();
+        if(r===null) return null;
+        if(op==="÷"){ if(r===0){ div0=true; return null; } v=v/r; }
+        else v=v*r;
+      }
+      return v;
+    }
+    function expr(){
+      var v=term(), op, r;
+      if(v===null) return null;
+      while(peek()==="+"||peek()==="-"){
+        op=t[p++]; r=term();
+        if(r===null) return null;
+        v=(op==="+")? v+r : v-r;
+      }
+      return v;
+    }
+    var v=expr();
+    if(div0) return {err:"div0"};
+    if(v===null||p!==t.length) return {err:"partial"};
+    if(!isFinite(v)) return {err:"partial"};
+    return {v:Math.round(v*1e6)/1e6};   /* mm の桁として6桁あれば足りる */
+  }
+  function calcEval(s){ var r=calcRun(s); return ("v" in r)? r.v : null; }
+  function paintCalc(){
+    if(!expEl) return;
+    expEl.textContent = expr===""? "0" : expr;
+    /* 長い式では、いま打っている右端が見えるようにする。
+       CSS の direction:rtl でこれをやると<並びが逆に見える>ので使わない(v98)。 */
+    try{ expEl.scrollLeft = expEl.scrollWidth; }catch(e){}
+    var res=calcRun(expr);
+    var v=("v" in res)? res.v : null;
+    var eqBtn=pad.querySelector("button.ceq");
+    var gridEq=pad.querySelector("#kpGrid button.nx");
+    if(v===null){
+      /* 直し方が違うので、理由ごとに分けて出す。まとめると何を直せばよいか
+         分からない（0で割ったのに「途中です」と出ると数字を足そうとする）。 */
+      var msg="";
+      if(res.err==="paren") msg="かっこが閉じていません";
+      else if(res.err==="div0") msg="0では割れません";
+      else if(res.err!=="empty") msg="式が途中です";
+      eqEl.textContent=msg;
+      eqEl.className="kpEq"+(msg?" bad":"");
+      if(eqBtn) eqBtn.disabled=true;
+      if(gridEq) gridEq.disabled=true;
+    }else{
+      eqEl.textContent="= "+v;
+      eqEl.className="kpEq";
+      if(eqBtn) eqBtn.disabled=false;
+      if(gridEq) gridEq.disabled=false;
+    }
+    /* ＝が何をするかは、欄を選んでいるかで変わる。押す前に分かるようにする。 */
+    if(eqBtn) eqBtn.textContent= cur? "＝ この欄に入れる" : "＝ 計算する";
+  }
+  /* 計算モードのあいだだけキーの意味を差し替える（v99・ムギさん依頼）。
+       グリッドの「次へ▼」 → 「＝」（計算するだけ。続けて計算できる）
+       上の行の「▲」「▼」  → 「(」「)」
+     ふだんは元の文字に戻す。 */
+  var lblGridNext=null, lblPrev=null, lblNext=null;
+  function calcKeys(onoff){
+    var g=pad.querySelector("#kpGrid button.nx");
+    var hp=pad.querySelector('.kpHead button[data-a="prev"]');
+    var hn=pad.querySelector('.kpHead button[data-a="next"]');
+    if(lblGridNext===null){
+      lblGridNext=g? g.innerHTML : "";
+      lblPrev=hp? hp.innerHTML : "";
+      lblNext=hn? hn.innerHTML : "";
+    }
+    if(g){
+      g.innerHTML= onoff? "＝" : lblGridNext;
+      g.className= onoff? "nx ceq2" : "nx";
+      g.setAttribute("aria-label", onoff? "計算する" : "次の欄へ");
+      if(!onoff) g.disabled=false;
+    }
+    if(hp){
+      hp.innerHTML= onoff? "(" : lblPrev;
+      hp.className= onoff? "sep paren" : "sep";
+      hp.setAttribute("aria-label", onoff? "かっこを開く" : "前の欄");
+    }
+    if(hn){
+      hn.innerHTML= onoff? ")" : lblNext;
+      hn.className= onoff? "paren" : "";
+      hn.setAttribute("aria-label", onoff? "かっこを閉じる" : "次の欄");
+    }
+  }
+  /* 計算するだけ（欄には入れない）。答えが式に残るので続けて計算できる。 */
+  function calcResult(){
+    var r=calcRun(expr);
+    if(!("v" in r)) return;
+    expr=String(r.v);
+    paintCalc();
+  }
+  function calcSet(v){
+    calcOn=!!v;
+    pad.className=(pad.className.replace(/\s*calcon/g,""))+(calcOn?" calcon":"");
+    if(calcBtn) calcBtn.setAttribute("aria-pressed",calcOn?"true":"false");
+    calcKeys(calcOn);
+    if(calcOn){
+      /* いま欄にある数字を式の先頭に置く。100 が入っていれば ÷ 2 ＝ で 50。
+         度分入力(「60 30」)のように数字でないものは、空から始める。 */
+      var v0=cur? String(cur.value||"") : "";
+      expr=/^-?\d*\.?\d+$/.test(v0)? v0 : "";
+    }else{ expr=""; }
+    paintCalc();
+    /* 高さが変わるので下の余白を取り直す */
+    if(pad.className.indexOf("on")>=0) document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+  }
+  function calcPut(t){ expr+=t; paintCalc(); }
+  function calcBack(){ expr=expr.slice(0,-1); paintCalc(); }
+  function calcSign(){
+    /* 式の最後の数のプラスマイナスを入れ替える。
+       かっこで終わっているときは、どの数を指すか決まらないので何もしない。 */
+    if(/[)(]$/.test(expr)) return;
+    var m=expr.match(/(-?)(\d*\.?\d*)$/);
+    if(!m||m[2]==="") return;
+    var head=expr.slice(0,expr.length-m[0].length);
+    expr=head+((m[1]==="-")? m[2] : ("-"+m[2]));
+    paintCalc();
+  }
+  function calcEnter(){
+    var v=calcEval(expr);
+    if(v===null) return;
+    if(!cur){
+      /* 欄を選んでいないとき（電卓ボタンから開いたとき）は、
+         答えを式の場所に残す。そのまま次の計算に使える。 */
+      expr=String(v); paintCalc();
+      return;
+    }
+    cur.value=String(v);
+    try{ cur.setSelectionRange(cur.value.length,cur.value.length); }catch(e){}
+    fire(cur);
+    calcSet(false);            /* ＝のあとは数字キーに戻る（ムギさん判断） */
+  }
+
+  /* 押した瞬間に処理し、既定動作を止めてフォーカスを保つ */
+  function act(e){
+    var b=e.target;
+    while(b && b!==pad && b.tagName!=="BUTTON") b=b.parentNode;
+    if(!b || b===pad) return;
+    e.preventDefault();
+    beep();
+    var a=b.getAttribute("data-a");
+    if(a==="calc"){
+      /* ★欄を選ばずに開いた電卓で「計算」を切ると、入力先が無いのに数字キー
+         だけが残る。どこにも入らず、電卓でもない行き止まりになる(v99)。
+         欄が無いときは切らずに閉じる。 */
+      if(calcOn&&!cur){ hide(); return; }
+      calcSet(!calcOn); return;
+    }
+    if(a==="done"){ if(calcOn) calcSet(false); if(cur) cur.blur(); hide(); return; }
+    /* 計算モードのあいだは、数字も⌫もCも±も<式のほう>へ向ける。
+       欄は＝を押すまで変えない。 */
+    if(calcOn){
+      if(a==="op"){ calcPut(b.getAttribute("data-v")); return; }
+      if(a==="eq"){ calcEnter(); return; }
+      if(a==="d"){ calcPut(b.getAttribute("data-v")); return; }
+      if(a==="bs"){ calcBack(); return; }
+      if(a==="clr"){ expr=""; paintCalc(); return; }
+      if(a==="sign"){ calcSign(); return; }
+      if(a==="left"||a==="right") return;    /* 欄の中の移動は計算中は使わない */
+      /* ★グリッドの「次へ」は計算モードでは ＝（計算するだけ）。
+         上の行の ▲▼ は ( ) 。どちらも先に見分ける。 */
+      if(a==="next"&&b.className.indexOf("nx")>=0){ calcResult(); return; }
+      if(a==="prev"){ calcPut("("); return; }
+      if(a==="next"){ calcPut(")"); return; }
+    }
+    if(a==="prev"){ move(-1); return; }
+    if(a==="next"){ move(1); return; }
+    /* ←→: 数字の中でカーソルを1文字ずつ動かす。
+       欄をタップして点滅位置を狙い撃ちしなくても、これで寄せられる。
+       上段は「横＝数字の中を動く、縦＝欄の間を動く」で意味をそろえてある。 */
+    if(a==="left"||a==="right"){
+      if(!cur) return;
+      var c2=caret(cur), p2;
+      if(a==="left")  p2=(c2[0]===c2[1])? c2[0]-1 : c2[0];
+      else            p2=(c2[0]===c2[1])? c2[1]+1 : c2[1];
+      if(p2<0)p2=0;
+      if(p2>cur.value.length)p2=cur.value.length;
+      try{ cur.setSelectionRange(p2,p2); }catch(e2){}
+      return;
+    }
+    if(!cur) return;
+    if(a==="d") put(cur,b.getAttribute("data-v"));
+    else if(a==="bs") backsp(cur);
+    else if(a==="clr"){ cur.value=""; fire(cur); }
+    else if(a==="sign") sign(cur);
+  }
+  pad.addEventListener("mousedown",act);
+  pad.addEventListener("touchstart",act,{passive:false});
+
+  /* 欄に入ったら開く（穴の欄は後から増えるので委譲で拾う） */
+  document.addEventListener("focusin",function(e){
+    if(!on) return;
+    var el=e.target;
+    if(!el||el.tagName!=="INPUT") return;
+    var im=el.getAttribute("data-im")||el.getAttribute("inputmode")||"";
+    if(im!=="decimal"&&im!=="numeric"&&im!=="none") { hide(); return; }
+    if(!el.getAttribute("data-im")) reapply();
+    show(el);
+  });
+  document.addEventListener("focusout",function(e){
+    setTimeout(function(){
+      var a=document.activeElement;
+      if(!a || a.tagName!=="INPUT") { if(cur===e.target) hide(); }
+    },80);
+  });
+
+
+  /* 穴の欄は後から作られる。作られた「その場で」inputmode を止めないと、
+     最初の1回だけOSのキーボードが一瞬出てしまう。
+     クリック後の掛け直しでは間に合わないので、DOM の変化を見て掛ける。 */
+  if(window.MutationObserver){
+    var timer=null;
+    var mo=new MutationObserver(function(){
+      if(timer) return;
+      timer=setTimeout(function(){ timer=null; reapply(); },0);
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }else{
+    document.addEventListener("click",function(){ setTimeout(reapply,0); },false);
+  }
+
+  /* ══ 電卓を常に出しておくボタン（v98）══
+     置き場所は全ツール共通の設定（トップで選ぶ）。 */
+  var FKEY="kensa-calcbtn";
+  var fab=document.getElementById("calcFab");
+  function fabPos(){
+    try{
+      var v=localStorage.getItem(FKEY);
+      if(v===null) return "br";                    /* 既定は右下 */
+      return (v==="br"||v==="bl"||v==="tr"||v==="tl"||v==="bar"||v==="off")? v : "br";
+    }catch(e){ return "br"; }
+  }
+  function fabPaint(){
+    if(!fab) return;
+    var p=fabPos();
+    var open=(pad.className.indexOf("on")>=0);
+    fab.className="calcFab"+((p==="off"||open)? " off":(" "+p));
+    /* 下のバーは画面の下を占めるので、その分の余白を空ける。
+       キーボードが開いているときはキーボード側が余白を決める。 */
+    if(p==="bar"&&!open){ document.body.style.paddingBottom=(fab.offsetHeight+10)+"px"; }
+    else if(!open&&document.body.style.paddingBottom){ document.body.style.paddingBottom=""; }
+  }
+  /* 欄を選んでいなくても開ける。選んでいればその欄に入れる。 */
+  function calcOpen(){
+    var a=document.activeElement, im;
+    if(a&&a.tagName==="INPUT"){
+      im=a.getAttribute("data-im")||a.getAttribute("inputmode")||"";
+      if(im==="decimal"||im==="numeric"||im==="none"){ show(a); calcSet(true); fabPaint(); return; }
+    }
+    /* どの欄も選んでいないとき: 電卓だけを開く。cur は null のまま。 */
+    cur=null;
+    if(nameEl) nameEl.textContent="電卓";
+    pad.className="kpad on kp-"+size;
+    pad.setAttribute("aria-hidden","false");
+    /* ★ここで pad.className を自分で組み立てていたため calcSet を通らず、
+       キーの文字を差し替える calcKeys() が呼ばれていなかった。
+       「次へ▼」「▲」「▼」のままなのに、押すと ＝ ( ) として働いていた(v99)。
+       calcSet に任せる。 */
+    calcSet(true);
+    document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+    fabPaint();
+  }
+  if(fab){
+    fab.addEventListener("click",function(e){ e.preventDefault(); calcOpen(); });
+  }
+  /* ★設定はトップの画面で変える。ふつうはツールを開き直すので読み直されるが、
+     開いたままのときは on が古いまま残る。すると欄は inputmode="none" のまま
+     なのに自前キーボードが出ない＝<どこにも入力できない>状態になりうる。
+     設定の変更を拾って当て直す。 */
+  window.addEventListener("storage",function(e){
+    if(!e) return;
+    if(e.key===FKEY){ fabPaint(); return; }
+    if(e.key===KEY){ on=load(); apply(); return; }
+    if(e.key===ZKEY){ size=loadSize(); applySize(); return; }
+  });
+
+  on=load();
+  size=loadSize();
+  apply();
+  applySize();
+  fabPaint();
+  window.__kbd={ apply:apply, targets:targets, isOn:function(){return on;},
+                 size:function(){return size;}, applySize:applySize,
+                 show:show, hide:hide, pad:pad, cur:function(){return cur;},
+                 calc:{ set:calcSet, evalExpr:calcEval,
+                        isOn:function(){return calcOn;},
+                        expr:function(){return expr;},
+                        open:calcOpen, fabPos:fabPos, fabPaint:fabPaint,
+                        run:calcRun, result:calcResult } };
+})();
+</script>
+
+<script>
+/* ── 記録（部品ノート）v73 ／ 保存先の作り直しと取り消し v80 ──
+   狙い: 同じ部品がまた来たとき、前回の数字をタップ1つで呼び戻す。
+   考え方（v80で改めた点）:
+   ・「呼び出しは簡潔に、保存は丁寧に」。保存先は<部品の身元>として
+     加工先・部品名・図番・部組(機種)・形状・備考(通称) の6項目で作る。
+     6つのうち<どれか1つ以上>を入れないと作れない。名無しの保存先は作れない。
+   ・2回目以降は保存先を選ぶだけ。選ぶ画面には6項目をそのまま出すので、
+     名前だけの一覧と違って取り違えにくい。
+   ・保存した直後は「取り消す」が出る（60秒）。押すとその記録を消す。
+     その保存で新しく作った保存先なら、中が空になる場合は保存先ごと戻す。
+   ・保存するのは<入力値だけ>。答えは保存しない＝呼び出すたびに計算し直す。
+     後で計算式を直しても、古い答えが蘇らないようにするため。
+   ・値は文字列のまま保存。数値化すると NaN/null が JSON で化ける(v55の学び)。
+   ・保存はこの端末の中だけ(送信なし)。編集・削除はトップの「📒 記録」で行う。 */
+(function(){
+  "use strict";
+  var RKEY="kensa-rec";
+  var TOOL=(function(){
+    var m=(location.pathname||"").match(/\/([^\/]+)\/(?:index\.html)?$/);
+    return m? m[1] : "";
+  })();
+  var TNAME=(document.title||"").split("|")[0].replace(/^\s+|\s+$/g,"");
+
+
+  /* ── 図のサムネイル（v87）──
+     狙い: 記録の一覧で「探している部品か」を見て分かるようにする。
+     ・入れ物は IndexedDB。localStorage(5MB)とは別枠なので、図を入れても
+       記録そのものを圧迫しない。使えない端末では黙って何もしない。
+     ・ここは「答えは保存しない」の<例外>。保存しない道を選ぶと、ポータル側に
+       各ツールの描画を持つことになり、生成元と成果物の二重管理（v82の原因）に
+       戻ってしまう。保存すれば描くのはツールだけで済む。
+     ・代わりに<作ったときの版>を一緒に残す。いまの版と違えばポータルが
+       バッジを出す。古いことが分かれば、黙って誤解させることはない。
+     ・ツール側で window.krThumb() を用意すれば図が付く。無ければ付かない。
+       ★この共有ブロックは全ツールで完全に同じままにすること。 */
+  var TDB="kensa-thumbs", TSTORE="thumbs", TVKEY="kensa-thumbver";
+  function tOpen(cb){
+    var idb=window.indexedDB, rq;
+    if(!idb){ cb(null); return; }
+    try{ rq=idb.open(TDB,1); }catch(e){ cb(null); return; }
+    rq.onupgradeneeded=function(ev){
+      var db=ev.target.result;
+      if(!db.objectStoreNames.contains(TSTORE)) db.createObjectStore(TSTORE,{keyPath:"id"});
+    };
+    rq.onsuccess=function(){ cb(rq.result); };
+    rq.onerror=function(){ cb(null); };
+  }
+  function tPut(id,svg){
+    tOpen(function(db){
+      if(!db) return;
+      try{ db.transaction(TSTORE,"readwrite").objectStore(TSTORE)
+             .put({id:id, svg:svg, ts:(new Date()).getTime()}); }catch(e){}
+    });
+  }
+  function tDel(id){
+    tOpen(function(db){
+      if(!db) return;
+      try{ db.transaction(TSTORE,"readwrite").objectStore(TSTORE)["delete"](id); }catch(e){}
+    });
+  }
+  function thumbVer(){ return (typeof window.krThumbVer==="string")? window.krThumbVer : ""; }
+  function makeThumb(){
+    var s="";
+    if(typeof window.krThumb!=="function") return "";
+    try{ s=window.krThumb(); }catch(e){ s=""; }
+    if(typeof s!=="string") return "";
+    if(s.length>20000) return "";        /* 大きすぎる図は入れない（一覧が重くなる） */
+    return s;
+  }
+  /* いまの版を控える。ポータルはこれと記録の版を見比べてバッジを出す。
+     ツールが自分で書くので、ポータルに版の表を持たない（二重管理を避ける）。 */
+  (function(){
+    var v=thumbVer(), m;
+    if(!v||!TOOL) return;
+    try{
+      m=JSON.parse(localStorage.getItem(TVKEY)||"{}");
+      if(!m||typeof m!=="object") m={};
+      if(m[TOOL]!==v){ m[TOOL]=v; localStorage.setItem(TVKEY,JSON.stringify(m)); }
+    }catch(e){}
+  })();
+
+  function inOwn(el){
+    var n=el;
+    while(n){ if(n.id==="kpad"||n.id==="krBar"||n.id==="krSheet"||n.id==="krCall") return true; n=n.parentNode; }
+    return false;
+  }
+  function hasOn(el){ return (" "+el.className+" ").indexOf(" on ")>=0; }
+  function fire(el,type){
+    var ev;
+    try{ ev=new Event(type,{bubbles:true}); }
+    catch(e){ ev=document.createEvent("Event"); ev.initEvent(type,true,false); }
+    el.dispatchEvent(ev);
+  }
+  function esc(s){
+    return String(s==null? "":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function trim(s){ return String(s==null? "":s).replace(/^\s+|\s+$/g,""); }
+
+  /* ▼ここだけツールごとに違う：保存する中身の出し入れ▼
+     汎用版 … id の付いた text/textarea/select/checkbox を拾う(readonly は除外)。
+     id^="sw" のボタン(モード切替)は on の組を保存し、復元はクリックで再現する。 */
+  function fields(){
+    var sel='input[type="text"][id],textarea[id],select[id],input[type="checkbox"][id]';
+    var els=document.querySelectorAll(sel), out=[], i, el;
+    for(i=0;i<els.length;i++){
+      el=els[i];
+      if(el.readOnly||inOwn(el)) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  function swBtns(){
+    var els=document.querySelectorAll('button[id^="sw"]'), out=[], i;
+    for(i=0;i<els.length;i++){ if(!inOwn(els[i])) out.push(els[i]); }
+    return out;
+  }
+  function collect(){
+    var v={}, els=fields(), i, el, sw=[], bs=swBtns();
+    for(i=0;i<els.length;i++){
+      el=els[i];
+      if(el.type==="checkbox") v[el.id]=el.checked? "1":"0";
+      else v[el.id]=String(el.value==null? "":el.value);
+    }
+    for(i=0;i<bs.length;i++){ if(hasOn(bs[i])) sw.push(bs[i].id); }
+    return {v:v, sw:sw};
+  }
+  function makeLabel(){
+    var els=fields(), i, el, out=[], s;
+    for(i=0;i<els.length&&out.length<3;i++){
+      el=els[i];
+      if(el.type==="checkbox"||el.tagName==="SELECT"||el.tagName==="TEXTAREA") continue;
+      s=String(el.value==null? "":el.value).replace(/\s+/g," ");
+      if(s!=="") out.push(s.length>10? s.slice(0,10)+"…":s);
+    }
+    return out.length? out.join(" / ") : "(入力なし)";
+  }
+  /* ▲差込口ここまで▲ */
+
+
+  /* ── 項目の定義（全ツール・ポータル共通。並び・ラベルは必ずそろえる）──
+     フォルダ(保存先)は軽く、ファイル(記録1件)に詳細を持たせる。
+     同じ部品でも回ごとに加工先や図番の版が変わるので、詳細は<記録ごと>が正しい。 */
+  var DFLD=[["nm","名前"],["as","部組（機種）"],["nt","備考"]];
+  var RFLD=[["mk","加工先"],["pt","部品名"],["dw","図番"],["sh","形状"],["nt","備考（通称）"]];
+
+  function emptyD(){ return {nm:"",as:"",nt:""}; }
+  function emptyR(){ return {mk:"",pt:"",dw:"",sh:"",nt:""}; }
+  function normBy(list,f){
+    var o={}, i;
+    for(i=0;i<list.length;i++) o[list[i][0]]=trim(f? f[list[i][0]]:"");
+    return o;
+  }
+  function anyOf(list,f){
+    var i; for(i=0;i<list.length;i++) if(f[list[i][0]]!=="") return true;
+    return false;
+  }
+  /* フォルダの見出しは名前そのもの（名前は必須）。 */
+  function headD(f){ return f.nm!==""? f.nm : "(名称なし)"; }
+  function subD(f){
+    var out=[], i, k;
+    for(i=1;i<DFLD.length;i++){ k=DFLD[i][0]; if(f[k]!=="") out.push(DFLD[i][1]+" "+f[k]); }
+    return out.join(" / ");
+  }
+  /* ファイルの見出しは 部品名 ・ 図番 ・ 加工先。空はとばす。 */
+  function headR(g){
+    var out=[], k=["pt","dw","mk"], i;
+    if(!g) return "";
+    for(i=0;i<k.length;i++) if(g[k[i]]&&g[k[i]]!=="") out.push(g[k[i]]);
+    if(!out.length) for(i=0;i<RFLD.length;i++) if(g[RFLD[i][0]]&&g[RFLD[i][0]]!==""){ out.push(g[RFLD[i][0]]); break; }
+    return out.join(" ・ ");
+  }
+  function subR(g){
+    var out=[], used={pt:1,dw:1,mk:1}, i, k;
+    if(!g) return "";
+    for(i=0;i<RFLD.length;i++){
+      k=RFLD[i][0];
+      if(used[k]||!g[k]||g[k]==="") continue;
+      out.push(RFLD[i][1]+" "+g[k]);
+    }
+    return out.join(" / ");
+  }
+
+  /* ── 保存の入れ物 ──
+     v80 はフォルダ側に6項目を持たせていたが、詳細は記録ごとに要るという指摘で
+     v81 で組み替えた。古い形は読み込んだ時点で新しい形に直す。
+     ・v79以前 … d.n（名前だけ）→ フォルダ名へ
+     ・v80    … d.f{mk,pt,dw,as,sh,nt} → 名前は見出し、部組と備考はそのまま、
+                残り(加工先・部品名・図番・形状)は取りこぼさないよう備考へ添える。 */
+  function loadDB(){
+    var db=null, i, f, o, ex;
+    try{ db=JSON.parse(localStorage.getItem(RKEY)||"null"); }catch(e){ db=null; }
+    if(!db||typeof db!=="object") db={};
+    if(!db.d) db.d=[];
+    if(!db.r) db.r=[];
+    if(!db.seq) db.seq=0;
+    if(db.last==null) db.last="";
+    for(i=0;i<db.d.length;i++){
+      f=db.d[i].f;
+      if(f&&f.nm!=null){ db.d[i].f=normBy(DFLD,f); }
+      else if(f){
+        o=emptyD();
+        o.nm=trim(f.pt)||trim(f.dw)||trim(f.mk)||trim(f.sh)||trim(db.d[i].n)||"";
+        o.as=trim(f.as);
+        ex=[];
+        if(trim(f.mk)&&trim(f.mk)!==o.nm) ex.push("加工先 "+trim(f.mk));
+        if(trim(f.pt)&&trim(f.pt)!==o.nm) ex.push("部品名 "+trim(f.pt));
+        if(trim(f.dw)&&trim(f.dw)!==o.nm) ex.push("図番 "+trim(f.dw));
+        if(trim(f.sh)&&trim(f.sh)!==o.nm) ex.push("形状 "+trim(f.sh));
+        o.nt=[trim(f.nt)].concat(ex).join(" / ").replace(/^ \/ | \/ $/g,"").replace(/^\s*\/\s*/,"");
+        db.d[i].f=normBy(DFLD,o);
+      }else{
+        db.d[i].f=normBy(DFLD,{nm:trim(db.d[i].n)});
+      }
+      db.d[i].n=headD(db.d[i].f);
+    }
+    for(i=0;i<db.r.length;i++) if(db.r[i].g) db.r[i].g=normBy(RFLD,db.r[i].g);
+    return db;
+  }
+  function saveDB(db){
+    try{ localStorage.setItem(RKEY,JSON.stringify(db)); return true; }
+    catch(e){ return false; }
+  }
+  function destOf(db,id){
+    var i; for(i=0;i<db.d.length;i++) if(db.d[i].i===id) return db.d[i];
+    return null;
+  }
+
+  /* ── 画面部品 ── */
+  var css=""
+    +"#krBar{margin:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}"
+    +"#krBar button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid #C9D3DA;"
+    +"border-radius:9px;background:#fff;color:#1F3341;cursor:pointer;min-height:38px}"
+    +"#krBar button#krUndo{border-color:#B4232C;color:#B4232C;font-weight:bold}"
+    +"#krBar button#krUndo.off{display:none}"
+    +"#krNote{font-size:12px;color:#5B707E;opacity:0;transition:opacity .25s}"
+    +"#krNote.show{opacity:1}"
+    +"#krNote.warn{color:#B4232C}"
+    +"#krSheet{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:#fff;"
+    +"border-top:1px solid #C9D3DA;box-shadow:0 -6px 18px rgba(0,0,0,.18);"
+    +"padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-height:74%;overflow-y:auto}"
+    +"#krSheet.off{display:none}"
+    +"#krSheet .krH{display:flex;justify-content:space-between;align-items:center;"
+    +"font-size:13px;font-weight:bold;color:#1F3341;margin-bottom:8px}"
+    +"#krSheet .krH button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #C9D3DA;"
+    +"border-radius:8px;background:#F2F4F5;cursor:pointer}"
+    +"#krList button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;"
+    +"padding:10px 12px;margin:6px 0;border:1px solid #C9D3DA;border-radius:9px;"
+    +"background:#F7F9FA;color:#1F3341;cursor:pointer}"
+    +"#krList button small{display:block;color:#5B707E;font-size:11.5px;margin-top:3px;line-height:1.5}"
+    +"#krSheet .krT{font-size:11.5px;color:#5B707E;margin-top:8px;line-height:1.7}"
+    +"#krNewBtn{display:block;width:100%;font:inherit;font-size:13.5px;padding:11px;margin-top:10px;"
+    +"border:1px dashed #C9D3DA;border-radius:9px;background:#fff;color:#1F3341;cursor:pointer}"
+    +"#krPick.off,#krDForm.off,#krRForm.off,#krSheet .krT.off{display:none}"
+    +"#krSheet .krFR{margin-bottom:7px}"
+    +"#krSheet .krFR label{display:block;font-size:11.5px;font-weight:bold;color:#5B707E;margin-bottom:3px}"
+    +"#krSheet .krFR input{width:100%;font:inherit;font-size:15px;padding:9px 10px;"
+    +"border:1px solid #C9D3DA;border-radius:9px;background:#fff;color:#1F3341}"
+    +"#krSheet .krFB{display:flex;gap:7px;margin-top:9px}"
+    +"#krSheet .krFB button{flex:1;font:inherit;font-size:13.5px;padding:11px;border:1px solid #C9D3DA;"
+    +"border-radius:9px;background:#1F3341;color:#fff;cursor:pointer;min-height:44px}"
+    +"#krSheet .krFB button.sub{background:#fff;color:#1F3341}"
+    +"#krSheet .krFN{font-size:11.5px;color:#B4232C;margin-top:6px;min-height:16px}"
+    +"#krWhere{font-size:12.5px;color:#1F3341;background:#F2F4F5;border-radius:8px;"
+    +"padding:8px 10px;margin-bottom:9px;line-height:1.6}"
+    /* 記録の部品は紙に出さない。v88まではガイドの中にいたので印刷されて
+       いなかったが、外へ出したので明示的に外す(v89)。 */
+    +"@media print{#krBar,#krSheet,#krCall{display:none !important}}";
+
+  function build(){
+    var st=document.createElement("style");
+    st.appendChild(document.createTextNode(css));
+    document.head.appendChild(st);
+
+    var bar=document.createElement("div");
+    bar.id="krBar";
+    bar.innerHTML='<button type="button" id="krBtn">📒 記録する</button>'
+      +'<button type="button" id="krUndo" class="off">取り消す</button>'
+      +'<span id="krNote"></span>';
+    /* 置き場所は<結果の直下>。v88まで .src の前に入れていたが、.src は
+       「使い方と例を見る」(details)の中にあるため、ガイドを開かないと
+       ボタンが出てこなかった。jsdom は details を描画しないので検算では
+       見えず、実機で発覚した(v89)。
+       ・結果ブロックがタブの中にあるツール(axis-tilt/chord-r/corner-dist)は、
+         タブごと消えないようタブ群の外へ出す。
+       ・結果ブロックが無いツール(pitch-row/resin-guide)はフッターの直前。 */
+    var wrap=document.querySelector(".wrap");
+    var dro=wrap? wrap.querySelector(".dro"):null;
+    if(wrap&&dro){
+      var host=dro;
+      while(host.parentNode&&host.parentNode!==wrap) host=host.parentNode;
+      if(host.tagName==="SECTION"){
+        while(host.nextElementSibling&&host.nextElementSibling.tagName==="SECTION")
+          host=host.nextElementSibling;
+      }
+      wrap.insertBefore(bar,host.nextSibling);
+    }else if(wrap){
+      wrap.insertBefore(bar,wrap.querySelector("footer"));
+    }else document.body.appendChild(bar);
+
+    /* 名前などの欄には inputmode を付けない＝OS標準キーボードで文字が打てる */
+    function fh(list,pre){
+      var h="", i;
+      for(i=0;i<list.length;i++){
+        h+='<div class="krFR"><label for="'+pre+list[i][0]+'">'+list[i][1]+'</label>'
+          +'<input type="text" id="'+pre+list[i][0]+'" autocomplete="off"></div>';
+      }
+      return h;
+    }
+    var sh=document.createElement("div");
+    sh.id="krSheet"; sh.className="off";
+    sh.innerHTML='<div class="krH"><span id="krTitle">どのフォルダに入れますか</span>'
+      +'<button type="button" id="krClose">閉じる</button></div>'
+
+      /* ① フォルダを選ぶ */
+      +'<div id="krPick">'
+      +'<div id="krList"></div>'
+      +'<button type="button" id="krNewBtn">＋ 新しいフォルダを作る</button>'
+      +'</div>'
+
+      /* ② フォルダを作る（軽く：名前・部組・備考） */
+      +'<div id="krDForm" class="off">'+fh(DFLD,"krD_")
+      +'<div id="krDNote" class="krFN"></div>'
+      +'<div class="krFB"><button type="button" id="krDGo">作る</button>'
+      +'<button type="button" class="sub" id="krDNo">やめる</button></div></div>'
+
+      /* ③ 記録の中身を書く（詳細はこちら） */
+      +'<div id="krRForm" class="off">'
+      +'<div class="krWhere" id="krWhere"></div>'+fh(RFLD,"krR_")
+      +'<div id="krRNote" class="krFN"></div>'
+      +'<div class="krFB"><button type="button" id="krRGo">記録する</button>'
+      +'<button type="button" class="sub" id="krRNo">フォルダを選び直す</button></div></div>'
+
+      +'<div class="krT" id="krTip">フォルダは<b>名前</b>だけ必須です。'
+      +'加工先・図番などの詳しい内容は、次の画面で<b>記録1件ごと</b>に書きます。<br>'
+      +'保存はこの端末の中だけです(送信なし)。</div>';
+    document.body.appendChild(sh);
+
+    document.getElementById("krBtn").onclick=function(){ openSheet(); };
+    document.getElementById("krClose").onclick=function(){ sheet(false); };
+    document.getElementById("krNewBtn").onclick=function(){ showPane("d"); };
+    document.getElementById("krDNo").onclick=function(){ showPane("pick"); };
+    document.getElementById("krDGo").onclick=function(){ addDest(); };
+    document.getElementById("krRNo").onclick=function(){ showPane("pick"); };
+    document.getElementById("krRGo").onclick=function(){ saveRec(); };
+    document.getElementById("krUndo").onclick=function(){ undo(); };
+  }
+
+  function sheet(on){
+    var el=document.getElementById("krSheet");
+    if(el) el.className=on? "":"off";
+    if(!on) showPane("pick");
+  }
+  function showPane(p){
+    var pick=document.getElementById("krPick"), df=document.getElementById("krDForm"),
+        rf=document.getElementById("krRForm"), ti=document.getElementById("krTitle"),
+        tip=document.getElementById("krTip"), i, el;
+    if(!pick) return;
+    pick.className=(p==="pick")? "":"off";
+    df.className=(p==="d")? "":"off";
+    rf.className=(p==="r")? "":"off";
+    tip.className=(p==="pick")? "krT":"krT off";
+    document.getElementById("krDNote").textContent="";
+    document.getElementById("krRNote").textContent="";
+    if(p==="pick") ti.textContent="どのフォルダに入れますか";
+    if(p==="d"){
+      ti.textContent="フォルダを作ります";
+      for(i=0;i<DFLD.length;i++){ el=document.getElementById("krD_"+DFLD[i][0]); if(el) el.value=""; }
+      el=document.getElementById("krD_nm"); if(el) el.focus();
+    }
+    if(p==="r") ti.textContent="この記録の内容";
+  }
+
+  function openSheet(){
+    var db=loadDB(), list=document.getElementById("krList"), h="", i, d;
+    var ds=db.d.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+    if(!ds.length){
+      h='<div class="krT">まだフォルダがありません。下の「＋ 新しいフォルダを作る」から作ってください。</div>';
+    }
+    for(i=0;i<ds.length;i++){
+      d=ds[i];
+      h+='<button type="button" data-d="'+esc(d.i)+'">'+esc(headD(d.f))
+        +(subD(d.f)? '<small>'+esc(subD(d.f))+'</small>':'')+'</button>';
+    }
+    list.innerHTML=h;
+    list.onclick=function(e){
+      var b=e.target;
+      while(b&&b!==list&&b.tagName!=="BUTTON") b=b.parentNode;
+      if(!b||b===list) return;
+      openRecForm(b.getAttribute("data-d"),false);
+    };
+    showPane(ds.length? "pick":"d");
+    sheet(true);
+  }
+
+  function addDest(){
+    var f=emptyD(), i, el;
+    for(i=0;i<DFLD.length;i++){
+      el=document.getElementById("krD_"+DFLD[i][0]);
+      f[DFLD[i][0]]=trim(el? el.value:"");
+    }
+    if(f.nm===""){
+      document.getElementById("krDNote").textContent="フォルダの名前を入れてください。";
+      el=document.getElementById("krD_nm"); if(el) el.focus();
+      return;
+    }
+    var db=loadDB();
+    db.seq++;
+    var id="d"+db.seq;
+    db.d.push({i:id,n:f.nm,f:f,ts:(new Date()).getTime()});
+    if(!saveDB(db)){ note("保存できませんでした(端末の空き容量を確認してください)",true); return; }
+    openRecForm(id,true);
+  }
+
+  /* ── 記録の中身を書く画面 ──
+     v177：前回の内容は写さない。いつも空から書く。
+     v80〜v176 は同じフォルダの直近の記録を下敷きにしていたが、前の図番が残ったまま
+     別の記録として残してしまう（ムギさんの指摘）。図番・加工先は回ごとに変わりうるので、
+     写して「目を通したつもり」になるほうが危ない。 */
+  var curDest="", curNew=false;
+  function openRecForm(destId,isNew){
+    var db=loadDB(), d=destOf(db,destId), i, el;
+    if(!d){ note("そのフォルダが見つかりませんでした",true); sheet(false); return; }
+    curDest=destId; curNew=!!isNew;
+    for(i=0;i<RFLD.length;i++){
+      el=document.getElementById("krR_"+RFLD[i][0]);
+      if(el) el.value="";
+    }
+    document.getElementById("krWhere").innerHTML="入れ先: <b>"+esc(headD(d.f))+"</b>";
+    showPane("r");
+    el=document.getElementById("krR_pt"); if(el) el.focus();
+  }
+  function saveRec(){
+    var g=emptyR(), i, el;
+    for(i=0;i<RFLD.length;i++){
+      el=document.getElementById("krR_"+RFLD[i][0]);
+      g[RFLD[i][0]]=trim(el? el.value:"");
+    }
+    if(!anyOf(RFLD,g)){
+      document.getElementById("krRNote").textContent="5つのうち、どれか1つは入れてください。";
+      el=document.getElementById("krR_pt"); if(el) el.focus();
+      return;
+    }
+    doSave(curDest,curNew,g);
+  }
+
+  var lastSave=null, undoTimer=null;
+  function doSave(destId,isNew,g){
+    var db=loadDB(), d=destOf(db,destId);
+    if(!d){ note("そのフォルダが見つかりませんでした",true); sheet(false); return; }
+    var c=collect();
+    var tsvg=makeThumb();                 /* v87: 図。ツールが用意していなければ空 */
+    db.seq++;
+    var rid="r"+db.seq;
+    db.r.unshift({ i:rid, d:destId, t:TOOL, n:TNAME, l:makeLabel(), g:g,
+                   ts:(new Date()).getTime(), v:c.v, sw:c.sw,
+                   tv:(tsvg? thumbVer():"") });
+    db.last=destId;
+    if(saveDB(db)){
+      lastSave={r:rid, d:destId, newDest:!!isNew};
+      note("「"+headD(d.f)+"」に "+headR(g)+" として記録しました",false);
+      if(tsvg) tPut(rid,tsvg);            /* v87: 記録が保存できたときだけ図を入れる */
+      armUndo();
+    }else{
+      note("保存できませんでした(端末の空き容量を確認してください)",true);
+    }
+    sheet(false);
+  }
+  /* ── 取り消し（v80）──
+     失敗に気づくのはたいてい保存した直後。トップまで戻らずその場で消せるようにする。
+     その保存で作ったフォルダなら、中が空になる場合はフォルダごと戻す。 */
+  function armUndo(){
+    var b=document.getElementById("krUndo");
+    if(!b) return;
+    b.className="";
+    if(undoTimer) clearTimeout(undoTimer);
+    undoTimer=setTimeout(function(){ b.className="off"; lastSave=null; },60000);
+  }
+  function undo(){
+    if(!lastSave){ return; }
+    var db=loadDB(), keep=[], i, n=0;
+    for(i=0;i<db.r.length;i++) if(db.r[i].i!==lastSave.r) keep.push(db.r[i]);
+    db.r=keep;
+    tDel(lastSave.r);                     /* v87: 記録を消したら図も消す（孤児を作らない） */
+    if(lastSave.newDest){
+      for(i=0;i<db.r.length;i++) if(db.r[i].d===lastSave.d) n++;
+      if(n===0){
+        var d2=[];
+        for(i=0;i<db.d.length;i++) if(db.d[i].i!==lastSave.d) d2.push(db.d[i]);
+        db.d=d2;
+        if(db.last===lastSave.d) db.last="";
+      }
+    }
+    if(saveDB(db)) note("記録を取り消しました",false);
+    else note("取り消せませんでした",true);
+    lastSave=null;
+    var b=document.getElementById("krUndo"); if(b) b.className="off";
+    if(undoTimer) clearTimeout(undoTimer);
+  }
+
+  var noteTimer=null;
+  function note(msg,warn){
+    var el=document.getElementById("krNote");
+    if(!el) return;
+    el.textContent=msg;
+    el.className=warn? "show warn":"show";
+    if(noteTimer) clearTimeout(noteTimer);
+    noteTimer=setTimeout(function(){ el.className=""; },5000);
+  }
+
+  /* ── 呼び出し(?rec=ID) ──
+     欄の数が決まっているツールは、そのまま入れて既存の計算を走らせる。 */
+  /* v177：?rec= は一度読んだら URL から外す（ほかのクエリ ?m= などは残す）。
+     残すと、すべて消去（消してから再読み込み）や画面の引き下げのたびに、消したはずの
+     記録の「呼び出します」の帯がまた出る（ムギさんの指摘）。呼び出すかどうかは、
+     いま出ている帯で決める。 */
+  function dropRec(){
+    var q=(location.search||"").replace(/^\?/,"").split("&"), out=[], i;
+    for(i=0;i<q.length;i++) if(q[i]!==""&&!/^rec=/.test(q[i])) out.push(q[i]);
+    try{ history.replaceState(history.state,"",location.pathname+(out.length? "?"+out.join("&") : "")+(location.hash||"")); }catch(e){}
+  }
+  function restore(){
+    var m=(location.search||"").match(/[?&]rec=([^&]+)/);
+    if(!m) return;
+    var id=decodeURIComponent(m[1]);
+    dropRec();
+    var db=loadDB(), i, rec=null;
+    for(i=0;i<db.r.length;i++) if(db.r[i].i===id){ rec=db.r[i]; break; }
+    if(!rec){ note("呼び出す記録が見つかりませんでした(削除済みの可能性)",true); return; }
+    if(rec.t!==TOOL){ note("この記録は別のツールのものです",true); return; }
+    var sw=rec.sw||[], el;
+    for(i=0;i<sw.length;i++){
+      el=document.getElementById(sw[i]);
+      if(el&&!hasOn(el)) el.click();     /* モードを先に合わせる */
+    }
+    var v=rec.v||{}, k, filled=[], miss=0;
+    for(k in v){
+      if(!Object.prototype.hasOwnProperty.call(v,k)) continue;
+      el=document.getElementById(k);
+      if(!el||inOwn(el)){ miss++; continue; }
+      if(el.type==="checkbox") el.checked=(v[k]==="1");
+      else el.value=v[k];
+      filled.push(el);
+    }
+    for(i=0;i<filled.length;i++){
+      el=filled[i];
+      fire(el,(el.tagName==="SELECT"||el.type==="checkbox")? "change":"input");
+    }
+    var d=destOf(db,rec.d);
+    note("記録「"+(headR(rec.g)||rec.l)+"」を呼び出しました"+(d? "("+headD(d.f)+")":"")
+      +(miss? "。一部の欄は復元できませんでした":""), miss>0);
+  }
+
+
+  function init(){ build(); restore(); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+</script>
+</body>
+</html>

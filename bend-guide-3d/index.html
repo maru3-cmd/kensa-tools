@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1F3341">
-<meta name="description" content="ひねり(回転)を伴う3D曲げパイプ・チューブガイドの計算。指で回せる立体図と三面図で形状を確認し、展開長・端点間距離・XYZ座標を算出。計算は端末内で完結します。">
+<meta name="description" content="ひねり(回転)を伴う3D曲げパイプ・チューブガイドの計算。交点の XYZ 座標（原点から／前の点から）と R から、曲げ角・ひねり・直線の実長を自動で出す。R の後にすぐ R が続く形や、XYZ すべてに斜めに進む形にも対応。曲げの順（交点寸法／実長）でも入力可。指で回せる立体図と三面図で形状を確認し、展開長・端点間距離を算出。計算は端末内で完結します。">
 <title>曲げガイド計算(3D) | 検査計算ツール</title>
 <style>
   :root{
@@ -57,7 +57,7 @@
     padding:4px 0;text-align:center;
   }
   .seg.bd .tag{background:#5B707E}
-  .fld{display:flex;align-items:baseline;gap:4px}
+  .fld{display:flex;align-items:baseline;gap:4px;min-width:0}
   .fld .fl{font-size:10px;color:#5B707E;font-weight:600;flex:none}
   .fld input{
     width:100%;font-size:16px;font-weight:600;text-align:right;
@@ -86,6 +86,36 @@
   .unit{font-size:12px;color:#5B707E}
   .seg.st .fld input{font-size:18px}
   .seg.st .fld .fl{font-size:11px}
+
+  /* v179: 入れ方の切り替え（座標 XYZ ／ 曲げの順）。図面に書いてある寸法の形で選ぶ */
+  .itabs{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;margin-top:12px}
+  .itabs button{font:inherit;font-size:13px;font-weight:700;padding:8px 4px;min-height:48px;border:none;background:var(--sheet);color:var(--ink);cursor:pointer;line-height:1.3}
+  .itabs button small{display:block;font-size:10px;font-weight:600;opacity:.85}
+  .itabs button.on{background:var(--ink);color:#fff}
+  .subsw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:11.5px;color:#5B707E;font-weight:700}
+  .subsw .mode{display:inline-flex;border:1px solid var(--ink);border-radius:7px;overflow:hidden}
+  .subsw .mode button{font:inherit;font-size:11.5px;font-weight:700;padding:6px 10px;min-height:36px;border:none;background:var(--sheet);color:var(--ink);cursor:pointer}
+  .subsw .mode button.on{background:var(--ink);color:#fff}
+  /* 座標の行：点の名前 ｜ X ｜ Y ｜ Z、交点はその下に R、いちばん下に自動で出した値 */
+  .pt{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));gap:5px 6px;align-items:center;
+    background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;padding:9px 9px}
+  .pt.mid{border-left:4px solid #B23B2E}
+  .pt.mid .tag{background:#B23B2E}
+  .pt .fld input{font-size:15px}
+  .pt .rfld{grid-column:2/span 2}
+  .pt .pinfo{grid-column:1/-1;font-size:10.5px;color:#5B707E;line-height:1.6}
+  .pt .pinfo:empty{display:none}
+  .pt .pinfo b{color:var(--ink)}
+  .pt .pinfo .rr{color:#B23B2E;font-weight:700}
+  .comr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,110px) 30px;align-items:center;gap:8px;
+    background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;padding:8px 12px;margin-top:8px}
+  .comr label{font-size:12.5px;font-weight:700}
+  .comr label small{display:block;font-size:10px;font-weight:400;color:#5B707E}
+  .comr input{width:100%;font-size:17px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;border:none;border-bottom:2px solid var(--ink);
+    background:transparent;color:var(--ink);padding:2px 3px;border-radius:0;outline:none;min-width:0}
+  .xfer{width:100%;margin-top:8px;font:inherit;font-size:12.5px;font-weight:700;padding:10px;min-height:44px;
+    border:1px solid #C9D3DA;border-radius:10px;background:#F7F9FA;color:var(--ink);cursor:pointer}
+  .xfer:active{background:#E8EEF1}
 
   .btnrow{display:flex;gap:8px;margin-top:10px}
   .addBend{
@@ -125,12 +155,12 @@
     font-variant-numeric:tabular-nums;
     font-size:19px;font-weight:600;color:var(--dro-dim);
   }
-  .cellv .s{color:#5d6a71;font-size:10px}
+  .cellv .s{color:#7d8a91;font-size:10px}
   .dro-foot{
     display:flex;align-items:center;justify-content:space-between;
     margin-top:10px;border-top:1px solid #2a3034;padding-top:9px;gap:8px;
   }
-  .statusTxt{color:#5d6a71;font-size:11px;letter-spacing:.02em}
+  .statusTxt{color:#8C9AA2;font-size:11px;letter-spacing:.02em;line-height:1.6}
   .statusTxt.err{color:#FF8A7E}
 
   details.dtl{
@@ -157,6 +187,8 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+  .guide .gb ul{margin:0;padding-left:1.2em;font-size:11.5px;line-height:1.75;color:#1F3341}
+  .guide .gb ul b{color:#1F3341}
   /* ── 使い方ガイド（全ツール共通） ── */
   .guide{background:#FFFFFF;border:1px solid #D5DDE2;border-radius:12px;margin:0 0 12px;overflow:hidden}
   .guide>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:12px;font-weight:700;color:#5B707E;letter-spacing:.04em;display:flex;align-items:center;gap:7px}
@@ -214,28 +246,78 @@
 <details class="guide noprint">
   <summary>使い方と例を見る</summary>
   <div class="gb">
-    <h4>使い方</h4>
+    <h4>どちらで入れる？</h4>
+    <ul>
+      <li>図面に<b>座標（XYZ）や、X・Y・Z 方向の寸法</b>が書いてある／<b>斜めに進む・ねじれた形</b> → <b>「座標（XYZ）で入れる」</b>（おすすめ）</li>
+      <li>図面に<b>直線の長さ・曲げ角・ひねり</b>が書いてある（曲げ加工の順） → <b>「曲げの順に入れる」</b></li>
+      <li>どちらで入れても同じ形になります。下の「写す」ボタンで、もう一方の入れ方に<b>書き直して見る</b>こともできます。</li>
+    </ul>
+    <h4>座標（XYZ）の入れ方</h4>
     <ol>
-      <li>2D版と同じく「直線 → 曲げ → 直線 …」を入れます。曲げには<b>θ・R</b>に加えて<b>ひねり（回転）</b>を入れられます。</li>
-      <li>ひねりは「前の曲げ面から何度ねじって次を曲げるか」。これで立体的な取り回しを表せます。</li>
-      <li><b>曲げ1には回転（ひねり）がありません。</b>曲げ1で曲がった面を<b>向きの基準</b>（平面図の XY 面）にしているためです。最初の曲げは「何に対してねじるか」の相手が無いので、入れても形は変わりません（部品全体の置き方が変わるだけです）。回転は<b>曲げ2から</b>入れます。部品をいろいろな向きから見たいときは、立体の図を指でなぞって回してください。</li>
-      <li>図は<b>立体</b>と<b>三面図</b>を切り替えて見られます。立体は<b>指でなぞると回り</b>、「上から」「正面」「横から」を押すと三面図と同じ向きになります。管の太さは見やすくするための見た目で、寸法はすべて中心線です。</li>
-      <li><b>展開長・端点間距離・外形 X/Y/Z</b>と、三面図（平面・正面・側面）が出ます。</li>
+      <li>管の中心線の<b>直線部分を延ばして交わる点（交点）</b>を、始点 → 交点1 → 交点2 … → 終点 の順に入れます。</li>
+      <li>交点ごとに <b>R</b> を入れます（全部同じ R なら「共通の R」に1回だけ）。<b>曲げ角・ひねり（回転）・直線の実長は自動で出て</b>、各行の下に表示されます。</li>
+      <li>図面が「前の点からの寸法」で書いてあるときは<b>「前の点から（増分）」</b>に切り替えると、ΔX・ΔY・ΔZ で入れられます。どちらも<b>空欄は 0</b> です。</li>
+      <li><b>R の後にすぐ R</b>（間にまっすぐな所が無い）形も、交点を入れればそのまま描けます。間の直線の実長が 0 と出ます。</li>
     </ol>
+    <h4>曲げの順の入れ方</h4>
+    <ol>
+      <li>「直線 → 曲げ → 直線 …」を入れます。曲げには<b>θ・R</b>に加えて<b>ひねり（回転）</b>を入れられます。ひねりは「前の曲げ面から何度ねじって次を曲げるか」です。</li>
+      <li>直線の長さは<b>「交点寸法」</b>と<b>「実長」</b>を切り替えられます。<b>R の後にすぐ R</b> のときは「実長」にして、間の直線を 0（空欄）にします。</li>
+      <li><b>曲げ1には回転（ひねり）がありません。</b>曲げ1で曲がった面を<b>向きの基準</b>（平面図の XY 面）にしているためです。最初の曲げは「何に対してねじるか」の相手が無いので、入れても形は変わりません（部品全体の置き方が変わるだけです）。回転は<b>曲げ2から</b>入れます。</li>
+    </ol>
+    <h4>図と結果</h4>
+    <ol>
+      <li>図は<b>立体</b>と<b>三面図</b>を切り替えて見られます。立体は<b>指でなぞると回り</b>、「上から」「正面」「横から」を押すと三面図と同じ向きになります。管の太さは見やすくするための見た目で、寸法はすべて中心線です。</li>
+      <li><b>展開長・端点間距離・外形 X/Y/Z</b>と、下の表に<b>直線の実長・曲げ角・回転・各点の XYZ</b> が出ます。</li>
+    </ol>
+    <h4>うまく入らないとき</h4>
+    <ul>
+      <li>「<b>曲げ同士が重なります</b>」… 交点の間が短すぎるか、R が大きすぎます。交点の位置・R・単位（mm）を確かめてください。</li>
+      <li>「<b>一直線</b>」… その点では向きが変わっていないので、曲げではありません。行を消してください。</li>
+      <li><b>交点が図面に無い</b>（R の始まりと終わりしか書いていない）… 直線を延ばした交点を作図で求めるか、「曲げの順」で 実長・曲げ角・ひねり を入れます。</li>
+      <li><b>向きが図面と合わない</b> … 図面の平面図を「上から」、正面図を「正面」にそろえて見比べます。座標の入れ方では、入れた X・Y・Z がそのまま図の向きになります（Z が上）。</li>
+    </ul>
     <div class="src">
       <b>計算のしかた</b><br>
-      2Dの曲げガイドを立体に広げたもので、パイプ・チューブの中心線（管の軸）を<b>「進む向き u」と「曲げ軸 w」の2本のベクトルを持ち回りながら</b>順に回転させて描いています。<br>
-      ・ひねり（回転）… 曲げ軸まわりに角度 ρ だけ回す<br>
-      　<code>u' = u·cos ρ + w·sin ρ</code>、<code>w' = −u·sin ρ + w·cos ρ</code><br>
-      ・曲げ … 回した後の軸まわりに曲げ角だけ u を回して、次に進む向きを決めます<br>
-      ・次の頂点 … <code>次 = 前 + L × u</code>（3次元のベクトル和）<br>
-      ・ベクトルの長さ … <code>|a| = √(ax² + ay² + az²)</code><br>
-      ・三面図は、出した3次元の頂点をそれぞれ XY／XZ／YZ 平面に落として描いています（投影なので、面によっては長さが短く見えます）<br>
-      ・角度は<b>度・分・秒</b>でも入れられます<br>
-      2Dと同じく<b>中心線（管の軸）の寸法</b>で、展開長(切断長)は直線部＋円弧部の合計です。<b>実際は材料の伸びや曲げ方で少し変わる</b>ので、量産の切断長は試し曲げの実績で補正してください。
+      パイプ・チューブの中心線（管の軸）で計算します。<br>
+      ・座標から … 交点の間の向き <code>u</code> から 曲げ角 <code>θ = arccos(u前·u後)</code>、曲げの始まりから交点までの長さ <code>T = R·tan(θ/2)</code><br>
+      ・直線の実長 … <code>交点の間の長さ − T前 − T後</code>（0 なら R の後にすぐ R、負なら曲げ同士が重なる）<br>
+      ・ひねり（回転）… 前の曲げ面から次の曲げ面まで、間の直線の向きまわりに測った角度（進行方向に見て時計回りが＋）<br>
+      ・曲げの順から … 「進む向き」と「曲げる側」の2本のベクトルを持ち回り、ひねりで曲げる側を回してから曲げます<br>
+      　<code>u' = u·cos ρ + w·sin ρ</code>、<code>w' = −u·sin ρ + w·cos ρ</code>、<code>次 = 前 + L × u</code><br>
+      ・展開長(切断長) … 直線の実長 ＋ 弧長（<code>R × θ</code>）の合計。<b>実際は材料の伸びや曲げ方で少し変わる</b>ので、量産の切断長は試し曲げの実績で補正してください<br>
+      ・三面図は、3次元の点をそれぞれ XY／XZ／YZ 平面に落として描いています（投影なので、面によっては長さが短く見えます）<br>
+      ・角度は<b>度・分・秒</b>でも入れられます
     </div>
     <div class="gx">
-      <h4>例 ── 2段曲げ（2段目を90°ひねり）</h4>
+      <h4>例1 ── XYZ すべてに斜めに進む形（座標・原点から）</h4>
+      <div class="gtxt">
+        <p>図面の座標表のとおりに入れます。2つ目の直線は X・Y・Z が全部変わる斜めの向きです。</p>
+        <p class="gset">始点 (0, 0, 0) ／ 交点1 (120, 0, 0) ／ 交点2 (180, 80, 50) ／ 終点 (180, 180, 150) ／ 共通の R 20</p>
+        <p class="gread">読み方：曲げ1 ≈ <b>57.544°</b>、曲げ2 ≈ <b>34.695°</b>・ひねり ≈ <b>+23.268°</b>、展開長 ≈ <b>370.963mm</b>。</p>
+        <button class="gbtn" type="button" data-exid="xyz1" data-ex='{"set":[{"setState":{"ex":"xyz1"},"apply":"bgExample"}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+    <div class="gx">
+      <h4>例2 ── R の後にすぐ R・ねじれた形（座標・前の点から）</h4>
+      <div class="gtxt">
+        <p>X へ 50 進んで Y へ曲げ、すぐに Z へ曲げる形です。2つの曲げの間にまっすぐな所がありません。</p>
+        <p class="gset">前の点から ／ 始点 (0, 0, 0) ／ 交点1 Δ(50, 0, 0) ／ 交点2 Δ(0, 40, 0) ／ 終点 Δ(0, 0, 50) ／ 共通の R 20</p>
+        <p class="gread">読み方：交点1〜交点2 の直線の実長 <b>0</b>（R の後にすぐ R）、曲げ2 のひねり <b>+90°</b>、展開長 ≈ <b>122.832mm</b>。</p>
+        <button class="gbtn" type="button" data-exid="xyz2" data-ex='{"set":[{"setState":{"ex":"xyz2"},"apply":"bgExample"}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+    <div class="gx">
+      <h4>例3 ── 例2 と同じ形を「曲げの順（実長）」で</h4>
+      <div class="gtxt">
+        <p>直線の実長・曲げ角・ひねりが分かっているときの入れ方です。間の直線は 0（空欄でも同じ）。</p>
+        <p class="gset">実長 ／ 直線30 ／ 曲げ θ90 R20 ／ 直線0 ／ 曲げ θ90 R20 回転90 ／ 直線30</p>
+        <p class="gread">読み方：展開長 ≈ <b>122.832mm</b>、端点間距離 ≈ <b>81.240mm</b>（例2 と同じ形）。</p>
+        <button class="gbtn" type="button" data-exid="seq3" data-ex='{"set":[{"setState":{"ex":"seq3"},"apply":"bgExample"}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+    <div class="gx">
+      <h4>例4 ── 2段曲げ（2段目を90°ひねり）（曲げの順・交点寸法）</h4>
       <div class="gxin">
         <div class="gfig"><svg viewBox="0 0 120 120" role="img" aria-label="ひねりを含む立体曲げのイメージ図">
           <path d="M30,26 L30,58 A12 12 0 0 0 42,70 L70,70" fill="none" stroke="#1F3341" stroke-width="2.3" stroke-linecap="round"/>
@@ -248,7 +330,7 @@
           <p>直線50 →90°R10 →直線50 →90°R10（ひねり90°）→直線50 の立体形状は？</p>
           <p class="gset">直線50 ／ 曲げ θ90 R10 ／ 直線50 ／ 曲げ θ90 R10 ひねり90 ／ 直線50</p>
           <p class="gread">読み方：展開長 ≈ <b>141.416mm</b>、外形 <b>50×50×50</b>（Zが出る＝立体）。立体を指で回したり、三面図に切り替えたりして向きを確認できます。</p>
-          <button class="gbtn" type="button" data-ex='{"set":[{"sel":"[data-t=\"s\"][data-i=\"0\"]","v":50},{"click":"#addBend"},{"sel":"[data-t=\"a\"][data-i=\"0\"]","v":90},{"sel":"[data-t=\"r\"][data-i=\"0\"]","v":10},{"sel":"[data-t=\"s\"][data-i=\"1\"]","v":50},{"click":"#addBend"},{"sel":"[data-t=\"a\"][data-i=\"1\"]","v":90},{"sel":"[data-t=\"r\"][data-i=\"1\"]","v":10},{"sel":"[data-t=\"p\"][data-i=\"1\"]","v":90},{"sel":"[data-t=\"s\"][data-i=\"2\"]","v":50}]}' onclick="tryExample(this)">この例を試す</button>
+          <button class="gbtn" type="button" data-exid="twist90" data-ex='{"set":[{"setState":{"ex":"twist90"},"apply":"bgExample"}]}' onclick="tryExample(this)">この例を試す</button>
         </div>
       </div>
     </div>
@@ -288,7 +370,7 @@
         <text x="160" y="237" font-size="8.5" fill="#8FA2AF" text-anchor="end">X→ Z↑</text>
         <text x="177" y="140" font-size="10" font-weight="700" fill="#5B707E">側面図</text>
         <text x="326" y="237" font-size="8.5" fill="#8FA2AF" text-anchor="end">Y→ Z↑</text>
-        <text x="253" y="40" font-size="10" fill="#5B707E" text-anchor="middle">曲げ1の面 = XY平面(平面図)</text>
+        <text id="tvNote1" x="253" y="40" font-size="10" fill="#5B707E" text-anchor="middle">曲げ1の面 = XY平面(平面図)</text>
         <text x="253" y="56" font-size="10" fill="#5B707E" text-anchor="middle">回転+ = 進行方向に見て時計回り</text>
         <g id="dyn"></g>
         <text id="emptyMsg" x="253" y="90" font-size="11" fill="#8FA2AF" text-anchor="middle">入力すると三面図が描かれます</text>
@@ -301,19 +383,58 @@
     </div>
   </div>
 
-  <div class="hint">
-    ★<b>直線はすべて「交点寸法」です。実際の直線長（実長）ではありません。</b>
-    2D版には実長で入れる切り替えがありますが、<b>3D版にはありません</b>。図面が実長で指示されているときは、
-    2D版で交点寸法に直してから入れてください。<br>
-    入力は2D版と同じ並び+曲げ2以降に<b>回転(ひねり)</b>。回転は<b>前の曲げ面に対して曲げ面をどれだけ回すか</b>で、進行方向に見て<b>時計回りが+</b>(0なら同一平面、180で逆側=S字)。θは<b>+が曲げ1の面で左曲げ</b>。弧から始まる/終わる形は直線を0に。
+  <!-- v179: 入れ方の切り替え -->
+  <div class="itabs" role="group" aria-label="入れ方">
+    <button type="button" id="mXyz" class="on">座標（XYZ）で入れる<small>交点の座標と R</small></button>
+    <button type="button" id="mSeq">曲げの順に入れる<small>直線・曲げ角・ひねり</small></button>
   </div>
 
-  <!-- 区間入力 -->
-  <div class="inputs" id="segList"></div>
+  <!-- ── 座標（XYZ）で入れる ── -->
+  <div id="paneXyz">
+    <div class="subsw">座標の入れ方
+      <span class="mode" role="group" aria-label="座標の入れ方">
+        <button type="button" id="cAbs" class="on">原点から</button>
+        <button type="button" id="cInc">前の点から（増分）</button>
+      </span>
+    </div>
+    <div class="hint">
+      ★<b>交点</b>は、直線部分の中心線を延ばして交わる点です。始点・交点・終点の順に入れると、<b>曲げ角・ひねり・直線の実長は自動で出ます</b>。<b>空欄は 0</b>（1つも入っていない行は「まだ」とみなします）。R の後にすぐ R が続く形もそのまま入ります。
+    </div>
+    <div class="comr">
+      <label for="fComR">共通の R<small>R の欄が空いている交点に使います</small></label>
+      <input id="fComR" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+      <span class="unit">mm</span>
+    </div>
+    <div class="inputs" id="ptList"></div>
+    <div class="btnrow">
+      <button class="addBend" type="button" id="addPt">+ 交点を追加</button>
+      <button class="delBend" type="button" id="delPt">最後の交点を削除</button>
+    </div>
+    <button class="xfer" type="button" id="toSeq">この形を「曲げの順（実長）」に写す</button>
+  </div>
 
-  <div class="btnrow">
-    <button class="addBend" type="button" id="addBend">+ 曲げ+直線を追加</button>
-    <button class="delBend" type="button" id="delBend">最後の曲げを削除</button>
+  <!-- ── 曲げの順に入れる ── -->
+  <div id="paneSeq" style="display:none">
+    <div class="subsw">直線の長さ
+      <span class="mode" role="group" aria-label="直線の長さ">
+        <button type="button" id="stApex" class="on">交点寸法</button>
+        <button type="button" id="stReal">実長</button>
+      </span>
+    </div>
+    <div class="hint">
+      ★直線の長さは<b>「交点寸法」と「実長」を切り替えられます</b>（v179 から。それまでは交点寸法だけでした）。交点寸法は直線を延ばした交点までの長さ、実長はまっすぐな部分だけの長さです。切り替えると、入っている数字は同じ形のまま書き直します。<br>
+      <b>R の後にすぐ R</b> が続くときは「実長」にして、間の直線を 0（空欄）にします。<br>
+      曲げ2以降に<b>回転(ひねり)</b>。回転は<b>前の曲げ面に対して曲げ面をどれだけ回すか</b>で、進行方向に見て<b>時計回りが+</b>(0なら同一平面、180で逆側=S字)。θは<b>+が曲げ1の面で左曲げ</b>。弧から始まる/終わる形は直線を0に。
+    </div>
+
+    <!-- 区間入力 -->
+    <div class="inputs" id="segList"></div>
+
+    <div class="btnrow">
+      <button class="addBend" type="button" id="addBend">+ 曲げ+直線を追加</button>
+      <button class="delBend" type="button" id="delBend">最後の曲げを削除</button>
+    </div>
+    <button class="xfer" type="button" id="toXyz">この形を「座標（XYZ）」に写す</button>
   </div>
 
   <!-- 結果 -->
@@ -330,14 +451,14 @@
       <div class="cellv"><span class="k">外形 Z</span><span class="v" id="vZ">―</span><span class="s">mm</span></div>
     </div>
     <div class="dro-foot">
-      <span class="statusTxt" id="statusTxt">直線1の長さから入力してください</span>
+      <span class="statusTxt" id="statusTxt">交点の座標を入れてください</span>
     </div>
   </div>
 
-  <details class="dtl">
-    <summary>▼ 区間の内訳とXYZ座標</summary>
+  <details class="dtl" open>
+    <summary>▼ 区間の内訳（直線の実長・曲げ角・回転）とXYZ座標</summary>
     <table class="dt">
-      <thead><tr><th>区間</th><th>入力</th><th>実長/弧長</th></tr></thead>
+      <thead><tr><th>区間</th><th>交点寸法／曲げ</th><th>実長/弧長</th></tr></thead>
       <tbody id="secBody"></tbody>
     </table>
     <table class="dt" style="margin-top:10px">
@@ -351,7 +472,7 @@
   <footer>
     検査ミニポータル｜計算はすべてこの端末の中で行われます。入力値は端末のブラウザ内にのみ保存され、消去ボタンで完全に削除できます。<br>
     ※中心線基準。外形はパイプ径を含みません。平面曲げだけなら、2D版の曲げガイド計算(TOOL-10)をどうぞ。
-  
+
     <div class="crnote">© 2026 まるちゃん ｜ 許諾なく転載・複製・再配布・改変することを禁じます。本ツールは著作権法により保護されています。</div>
   </footer>
 </div>
@@ -359,13 +480,28 @@
 <div class="toast" id="toast">コピーしました</div>
 
 <script>
+/* ═══ TOOL-11 曲げガイド計算(3D)（v179 で入れ方を作り直し）═══
+   要望（要約）：ねじれた形（R の後にすぐ R、XYZ すべてに斜めに進む・曲がる形）がうまく入らなかった。
+   XYZ で入れたい。次の寸法が無くても R が書けるようにしたい。助言と例題もほしい。
+   ・既定の入れ方を<座標（XYZ）>にした：始点・交点（R つき）・終点。原点から／前の点から（増分）を切り替え（数字は同じ形のまま書き直す）。
+     曲げ角 θ＝arccos(u前·u後)、T＝R·tan(θ/2)、実長＝交点間−T前−T後、ひねり＝曲げ面どうしの、間の直線まわりの角度。
+     ひねりの符号は「曲げの順」と同じ（進行方向に見て時計回り＋）。だから「写す」で行き来しても同じ形になる。
+   ・「曲げの順」は残し、直線を<交点寸法／実長>で切り替えられるようにした（実長で間の直線 0＝R の後にすぐ R）。曲げは 12 か所まで。
+   ・図（立体・三面図・回す操作）は v162 のものをそのまま使う。始点を原点と決め打ちしていた所だけ m.start にした（台本が置き換える）。
+   ・保存（snapshot）は両方の入れ方を持つ。古い保存（m が無い）は「曲げの順・交点寸法」として読む。 */
 (function(){
   var $=function(id){return document.getElementById(id)};
   var NS='http://www.w3.org/2000/svg';
-  var MAXBEND=4;
+  var MAXBEND=12, MAXPT=MAXBEND+2;
 
+  var mode='xyz';                 // xyz: 座標で入れる（既定） / seq: 曲げの順に入れる
   var straights=[''];
-  var bends=[];        // {a:'', r:'', p:''} p=回転
+  var bends=[];                   // {a:'', r:'', p:''} p=回転
+  var sType='apex';               // apex: 交点寸法 / real: 実長
+  function blankPt(){ return {x:'',y:'',z:'',r:''}; }
+  var pts=[blankPt(),blankPt(),blankPt()];   // 始点・交点1・終点
+  var coord='abs';                // abs: 原点から / inc: 前の点から
+  var comR='';
 
   /* ---- パース ---- */
   function zen(v){
@@ -391,12 +527,17 @@
     var sign=(d<0||/^\s*-/.test(parts[0]))?-1:1;
     return sign*(Math.abs(d)+m/60+sec/3600);
   }
+  function isBlank(v){ return String(v==null?'':v).replace(/\s+/g,'')===''; }
+  function str(v){ return v==null? '' : String(v); }
   function el(name,attrs){
     var e=document.createElementNS(NS,name);
     for(var k in attrs)e.setAttribute(k,attrs[k]);
     return e;
   }
   function fmt(v){return v.toFixed(3)}
+  /* 写すときの数字：小数4けたで丸め、要らない 0 は落とす */
+  function f4(v){ var s=String(Math.round(v*1e4)/1e4); return (s==='-0')? '0' : s; }
+  function sgn3(v){ var s=Math.abs(v).toFixed(3); return (/^0\.0*$/.test(s)? '' : (v<0? '−' : '+'))+s; }
 
   /* ---- ベクトル ---- */
   function V(x,y,z){return{x:x,y:y,z:z}}
@@ -404,19 +545,25 @@
   function sub(a,b){return V(a.x-b.x,a.y-b.y,a.z-b.z)}
   function mul(a,k){return V(a.x*k,a.y*k,a.z*k)}
   function vlen(a){return Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z)}
+  function dot(a,b){return a.x*b.x+a.y*b.y+a.z*b.z}
+  function cross(a,b){return V(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x)}
+  function unit(a){var L=vlen(a)||1; return mul(a,1/L)}
 
-  /* ---- 入力行 ---- */
+  /* ---- 曲げの順：入力行 ---- */
   function buildRows(){
     var box=$('segList');
     box.innerHTML='';
-    var n=bends.length;
+    var n=bends.length, real=(sType==='real');
     for(var i=0;i<=n;i++){
       var d=document.createElement('div');
       d.className='seg st';
+      var lab;
+      if(real) lab=(n===0)? '実長' : (i===0? '実長(0/空欄=弧から開始)' : (i===n? '実長(0/空欄=弧で終了)' : '実長(0/空欄=R の後にすぐ R)'));
+      else lab=(i===0&&n>0)? '交点寸法(0=弧から開始)' : ((i===n&&n>0)? '交点寸法(0=弧で終了)' : '長さ');
       d.innerHTML=
         '<span class="tag">直線'+(i+1)+'</span>'+
-        '<span class="fld"><span class="fl">'+(i===0&&n>0?'交点寸法(0=弧から開始)':(i===n&&n>0?'交点寸法(0=弧で終了)':'長さ'))+'</span>'+
-        '<input data-t="s" data-i="'+i+'" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></span>'+
+        '<span class="fld"><span class="fl">'+lab+'</span>'+
+        '<input data-t="s" data-i="'+i+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+((real&&n>0)? '0' : '―')+'"></span>'+
         '<span class="unit">mm</span>';
       box.appendChild(d);
       d.querySelector('input').value=straights[i];
@@ -444,14 +591,43 @@
     }
   }
 
-  /* ---- 形状計算(3D) ---- */
-  function compute(){
-    var n=bends.length;
+  /* ---- 座標：入力行 ---- */
+  function ptName(i){ return (i===0)? '始点' : ((i===pts.length-1)? '終点' : '交点'+i); }
+  function buildPts(){
+    var box=$('ptList'), n=pts.length, inc=(coord==='inc'), i, k;
+    box.innerHTML='';
+    for(i=0;i<n;i++){
+      var mid=(i>0&&i<n-1), pre=(inc&&i>0)? 'Δ' : '', d=document.createElement('div'), h='<span class="tag">'+ptName(i)+'</span>';
+      d.className='pt'+(mid? ' mid' : '');
+      for(k=0;k<3;k++){
+        var key=['x','y','z'][k];
+        h+='<span class="fld"><span class="fl">'+pre+key.toUpperCase()+'</span><input data-q="'+key+'" data-i="'+i+'" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></span>';
+      }
+      if(mid) h+='<span class="fld rfld"><span class="fl">R</span><input data-q="r" data-i="'+i+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+(isBlank(comR)? '―' : '共通')+'"><span class="u">mm</span></span>';
+      h+='<span class="pinfo" id="pinfo'+i+'"></span>';
+      d.innerHTML=h;
+      box.appendChild(d);
+      d.querySelector('[data-q="x"]').value=pts[i].x;
+      d.querySelector('[data-q="y"]').value=pts[i].y;
+      d.querySelector('[data-q="z"]').value=pts[i].z;
+      if(mid) d.querySelector('[data-q="r"]').value=pts[i].r;
+    }
+    $('fComR').value=comR;
+  }
+
+  /* ---- 曲げの順の計算 ---- */
+  function computeSeq(){
+    var n=bends.length, real=(sType==='real');
     var L=[],A=[],R=[],P=[];
-    var i;
+    var i, v;
     for(i=0;i<=n;i++){
-      L.push(num(straights[i]));
-      if(isNaN(L[i])||L[i]<0)return {err:(isNaN(L[i])?'直線'+(i+1)+' を入力してください':'直線'+(i+1)+' は0以上で入力してください')};
+      if(isBlank(straights[i])){
+        if(real&&n>0){ L.push(0); continue; }
+        return {err:'直線'+(i+1)+' を入力してください'+((i>0&&i<n)? '（R の後にすぐ R なら、上で「実長」にして 0）' : '')};
+      }
+      v=num(straights[i]);
+      if(isNaN(v)||v<0) return {err:'直線'+(i+1)+' は0以上の数で入力してください'};
+      L.push(v);
     }
     for(i=0;i<n;i++){
       A.push(parseAngle(bends[i].a));
@@ -468,16 +644,20 @@
     var T=[];
     for(i=0;i<n;i++)T.push(R[i]*Math.tan(Math.abs(A[i])*Math.PI/360));
 
-    var Leff=L.slice();
-    var startArc=false,endArc=false;
-    if(n>0&&L[0]===0){Leff[0]=T[0];startArc=true}
-    if(n>0&&L[n]===0){Leff[n]=T[n-1];endArc=true}
-
-    var act=[],warn=null;
-    for(i=0;i<=n;i++){
-      var a=Leff[i]-(i>0?T[i-1]:0)-(i<n?T[i]:0);
-      act.push(a);
-      if(a<-1e-9&&!warn)warn='直線'+(i+1)+' が短く、曲げ同士が重なります(交点寸法を確認)';
+    var Leff=[], act=[], warn=null, startArc=false, endArc=false;
+    if(real){
+      /* 実長：まっすぐな部分だけ。交点寸法は前後の T を足したもの */
+      for(i=0;i<=n;i++){ act.push(L[i]); Leff.push(L[i]+(i>0?T[i-1]:0)+(i<n?T[i]:0)); }
+      startArc=(n>0&&L[0]===0); endArc=(n>0&&L[n]===0);
+    }else{
+      Leff=L.slice();
+      if(n>0&&L[0]===0){Leff[0]=T[0];startArc=true}
+      if(n>0&&L[n]===0){Leff[n]=T[n-1];endArc=true}
+      for(i=0;i<=n;i++){
+        var a=Leff[i]-(i>0?T[i-1]:0)-(i<n?T[i]:0);
+        act.push(a);
+        if(a<-1e-9&&!warn)warn='直線'+(i+1)+' が短く、曲げ同士が重なります(交点寸法を確認)';
+      }
     }
 
     // フレームを歩かせる: t=進行, u=曲げ+側, w=残り
@@ -505,34 +685,96 @@
       t=tNew;u=uNew;
     }
     var end=add(nodes[n], mul(t,Leff[n]));
+    return {mode:'seq',n:n,L:L,Leff:Leff,A:A,R:R,P:P,T:T,act:act,arcs:arcs,nodes:nodes,start:V(0,0,0),end:end,
+      warn:warn,startArc:startArc,endArc:endArc};
+  }
 
-    var dev=0;
-    for(i=0;i<=n;i++)dev+=Math.max(act[i],0);
-    for(i=0;i<n;i++)dev+=arcs[i].len;
-
-    // 中心線ポリライン(始端→接点→弧サンプル→…→終端)
-    var poly=[V(0,0,0)];
+  /* ---- 座標の計算（v179）---- */
+  function readPts(){
+    var n=pts.length, P=[], i, k, key, v, any, q;
     for(i=0;i<n;i++){
-      var ar=arcs[i];
+      q=V(0,0,0); any=false;
+      for(k=0;k<3;k++){
+        key=['x','y','z'][k];
+        if(isBlank(pts[i][key])) continue;
+        v=num(pts[i][key]);
+        if(isNaN(v)) return {err:ptName(i)+' の '+((coord==='inc'&&i>0)? 'Δ' : '')+key.toUpperCase()+' が数字になっていません'};
+        q[key]=v; any=true;
+      }
+      if(!any&&i>0) return {err:ptName(i)+' の座標を入れてください（空欄は 0。1つも入っていない行は「まだ」とみなします）'};
+      P.push((coord==='inc'&&i>0)? add(P[i-1],q) : q);
+    }
+    return {P:P};
+  }
+  function computeXYZ(){
+    var r=readPts();
+    if(r.err) return {err:r.err};
+    var P=r.P, n=P.length, nb=n-2, i, j, k, u=[], Ls=[], d, Lx;
+    for(i=0;i<n-1;i++){
+      d=sub(P[i+1],P[i]); Lx=vlen(d);
+      if(Lx<1e-9) return {err:ptName(i+1)+' が '+ptName(i)+' と同じ位置です'};
+      Ls.push(Lx); u.push(mul(d,1/Lx));
+    }
+    var A=[], R=[], T=[], B=[], Pt=[0], arcs=[];
+    for(j=0;j<nb;j++){
+      k=j+1;
+      var c=Math.max(-1,Math.min(1,dot(u[k-1],u[k])));
+      var th=Math.acos(c)*180/Math.PI;
+      if(th<1e-6) return {err:ptName(k)+' で向きが変わっていません（一直線）。曲げではない点なので、行を消してください'};
+      if(th>179.999) return {err:ptName(k)+' で真後ろに折り返しています。座標を確かめてください'};
+      var rr=isBlank(pts[k].r)? num(comR) : num(pts[k].r);
+      if(isNaN(rr)||rr<=0) return {err:ptName(k)+' の R を入れてください（全部同じ R なら「共通の R」に1回）'};
+      A.push(th); R.push(rr); T.push(rr*Math.tan(th*Math.PI/360));
+      B.push(unit(sub(u[k],mul(u[k-1],c))));        /* 曲げる側：次の向きのうち、前の向きに直角な成分 */
+    }
+    var act=[], warn=null;
+    for(i=0;i<n-1;i++){
+      var a=Ls[i]-(i>=1? T[i-1] : 0)-(i<nb? T[i] : 0);
+      act.push(a);
+      if(a<-1e-6&&!warn) warn=ptName(i)+'〜'+ptName(i+1)+' が短く、曲げ同士が重なります（R か座標を確認）';
+    }
+    for(j=0;j<nb;j++){
+      var ap=P[j+1], tp=u[j], tn=u[j+1];
+      var t1=sub(ap,mul(tp,T[j])), t2=add(ap,mul(tn,T[j]));
+      arcs.push({t1:t1,t2:t2,c:add(t1,mul(B[j],R[j])),r:R[j],a:A[j],tPrev:tp,len:R[j]*A[j]*Math.PI/180,apex:ap});
+    }
+    /* ひねり：曲げ j−1 のあとの「曲げる側」を、間の直線の向き u[j] まわりに回して、曲げ j の曲げる側に重ねる角度。
+       「曲げの順」の回転と同じ向き（進行方向に見て時計回り＋）。 */
+    for(j=1;j<nb;j++){
+      var thp=A[j-1]*Math.PI/180;
+      var un=add(mul(u[j-1],-Math.sin(thp)), mul(B[j-1],Math.cos(thp)));
+      Pt.push(Math.atan2(dot(cross(un,B[j]),u[j]), dot(un,B[j]))*180/Math.PI);
+    }
+    if(nb===0) Pt=[];
+    return {mode:'xyz',n:nb,L:Ls,Leff:Ls,A:A,R:R,P:Pt,T:T,act:act,arcs:arcs,nodes:P.slice(0,n-1),start:P[0],end:P[n-1],
+      warn:warn,startArc:(nb>0&&act[0]<1e-6),endArc:(nb>0&&act[n-2]<1e-6)};
+  }
+
+  /* 中心線の折れ線・外形・展開長（2つの入れ方で同じ） */
+  function finish(m){
+    var poly=[m.start], i, k;
+    for(i=0;i<m.n;i++){
+      var ar=m.arcs[i];
       poly.push(ar.t1);
       var d1=mul(sub(ar.t1,ar.c),1/ar.r);
       var steps=Math.max(6,Math.ceil(Math.abs(ar.a)/6));
-      for(var k=1;k<=steps;k++){
+      for(k=1;k<=steps;k++){
         var al=(Math.abs(ar.a)*Math.PI/180)*(k/steps);
         poly.push(add(ar.c, add(mul(d1,ar.r*Math.cos(al)), mul(ar.tPrev,ar.r*Math.sin(al)))));
       }
     }
-    poly.push(end);
-
+    poly.push(m.end);
     var mn=V(1e18,1e18,1e18), mx=V(-1e18,-1e18,-1e18);
     poly.forEach(function(p){
       if(p.x<mn.x)mn.x=p.x;if(p.x>mx.x)mx.x=p.x;
       if(p.y<mn.y)mn.y=p.y;if(p.y>mx.y)mx.y=p.y;
       if(p.z<mn.z)mn.z=p.z;if(p.z>mx.z)mx.z=p.z;
     });
-
-    return {n:n,L:L,A:A,R:R,P:P,T:T,act:act,arcs:arcs,nodes:nodes,end:end,poly:poly,
-      dev:dev,dist:vlen(end),mn:mn,mx:mx,warn:warn,startArc:startArc,endArc:endArc};
+    var dev=0;
+    for(i=0;i<=m.n;i++)dev+=Math.max(m.act[i],0);
+    for(i=0;i<m.n;i++)dev+=m.arcs[i].len;
+    m.poly=poly; m.mn=mn; m.mx=mx; m.dev=dev; m.dist=vlen(sub(m.end,m.start));
+    return m;
   }
 
   /* ---- 三面図描画 ---- */
@@ -582,7 +824,7 @@
     var pn=PANES[1];
     var cH=(m.mn.x+m.mx.x)/2, cV=(m.mn.z+m.mx.z)/2;
     var ox=pn.x+pn.w/2, oy=pn.y+pn.h/2+5;
-    var S2={x:ox+(0-cH)*s, y:oy-(0-cV)*s};
+    var S2={x:ox+(m.start.x-cH)*s, y:oy-(m.start.z-cV)*s};   /* v179: 始点は原点とは限らない */
     var E2={x:ox+(m.end.x-cH)*s, y:oy-(m.end.z-cV)*s};
     var ts=el('text',{x:S2.x.toFixed(1),y:(S2.y+13).toFixed(1),'font-size':9,fill:'#1F3341','text-anchor':'middle',stroke:'#fff','stroke-width':3,'paint-order':'stroke'});
     ts.textContent='始';dyn.appendChild(ts);
@@ -648,7 +890,7 @@
      直線は全体の 1/6 ごと、曲げは 15° ごと。かたまりの中は1本の線で描く（つなぎ目が出ない）。
      arc … 何番目の曲げか（直線は −1） */
   function chunks3(m,stepL){
-    var out=[], cur=V(0,0,0), i, j;
+    var out=[], cur=m.start, i, j;   /* v179: 始点は原点とは限らない */
     function line(a,b){
       var L=vlen(sub(b,a)), k=Math.max(1,Math.ceil(L/stepL));
       for(j=0;j<k;j++) out.push({pts:[lerp(a,b,j/k), lerp(a,b,(j+1)/k)], arc:-1});
@@ -718,12 +960,12 @@
     }
     g.appendChild(el('path',{d:sd, fill:'none', stroke:'#1F3341', 'stroke-opacity':0.13, 'stroke-width':Math.max(1.5,wAvg).toFixed(1), 'stroke-linecap':'round', 'stroke-linejoin':'round', 'class':'shadow'}));
     /* 始と終から床へ下ろした細い線（高さの手がかり） */
-    [V(0,0,0), m.end].forEach(function(e0){
+    [m.start, m.end].forEach(function(e0){
       var a=P(e0), b=P(V(e0.x,e0.y,zf));
       if(Math.abs(a.y-b.y)>2) g.appendChild(el('line',{x1:a.x.toFixed(1),y1:a.y.toFixed(1),x2:b.x.toFixed(1),y2:b.y.toFixed(1),stroke:'#9AA9B2','stroke-width':0.8,'stroke-dasharray':'2 2'}));
     });
     /* ③ 端点間（赤の点線。三面図と同じ） */
-    var S=P(V(0,0,0)), E=P(m.end);
+    var S=P(m.start), E=P(m.end);
     g.appendChild(el('line',{x1:S.x.toFixed(1),y1:S.y.toFixed(1),x2:E.x.toFixed(1),y2:E.y.toFixed(1),stroke:'#D63426','stroke-width':1,'stroke-dasharray':'5 3','class':'dist'}));
 
     /* ④ 管：かたまりごとに、奥（dep が大きい）から順に。外形の線 → 胴 → 光の筋。
@@ -871,10 +1113,14 @@
     setTab(t0);
   })();
 
+
   /* ---- 表示更新 ---- */
   var lastModel=null;
+  function clearInfo(){ var i, e; for(i=0;i<pts.length;i++){ e=$('pinfo'+i); if(e) e.innerHTML=''; } }
   function recalc(){
-    var m=compute();
+    var m=(mode==='xyz')? computeXYZ() : computeSeq();
+    clearInfo();
+    $('tvNote1').textContent=(mode==='xyz')? '座標は入れたとおり（Z が上）' : '曲げ1の面 = XY平面(平面図)';
     if(m.err){
       lastModel=null;
       $('out').textContent='―.―――';
@@ -885,6 +1131,7 @@
       draw(null); draw3d(null);
       return;
     }
+    m=finish(m);
     lastModel=m;
     $('out').textContent=fmt(m.dev);
     $('vDist').textContent=fmt(m.dist);
@@ -892,60 +1139,155 @@
     $('vY').textContent=fmt(m.mx.y-m.mn.y);
     $('vZ').textContent=fmt(m.mx.z-m.mn.z);
 
-    var sb=$('secBody');
+    var sb=$('secBody'), i, nRR=0;
     sb.innerHTML='';
-    var i;
     for(i=0;i<=m.n;i++){
+      var rr=(m.n>0&&i>0&&i<m.n&&Math.abs(m.act[i])<1e-6);
+      if(rr) nRR++;
       var tr=document.createElement('tr');
-      tr.innerHTML='<td>直線'+(i+1)+'</td><td>'+fmt(m.L[i])+'</td><td>'+fmt(Math.max(m.act[i],0))+'</td>';
+      tr.innerHTML='<td>直線'+(i+1)+'</td><td>'+fmt(m.Leff[i])+'</td><td>'+fmt(Math.max(m.act[i],0))+(rr? ' <small>R→R</small>' : '')+'</td>';
       sb.appendChild(tr);
       if(i<m.n){
         var tr2=document.createElement('tr');
-        tr2.innerHTML='<td>曲げ'+(i+1)+'</td><td>θ='+(m.A[i]>0?'+':'')+m.A[i]+'° R='+m.R[i]+(i>0?' 回転'+(m.P[i]>0?'+':'')+m.P[i]+'°':'')+'</td><td>'+fmt(m.arcs[i].len)+'</td>';
+        var aa=Math.round(m.A[i]*1000)/1000, pp=Math.round(m.P[i]*1000)/1000;
+        tr2.innerHTML='<td>曲げ'+(i+1)+'</td><td>θ='+(aa>0?'+':'')+aa+'° R='+(Math.round(m.R[i]*1000)/1000)+(i>0?' 回転'+(pp>0?'+':'')+pp+'°':' 回転 基準')+'</td><td>'+fmt(m.arcs[i].len)+'</td>';
         sb.appendChild(tr2);
       }
     }
 
     var cb=$('coBody');
     cb.innerHTML='';
-    var pts=[['始端',V(0,0,0)]];
-    for(i=0;i<m.n;i++)pts.push(['交点'+(i+1),m.nodes[i+1]]);
-    pts.push(['終端',m.end]);
-    pts.forEach(function(a){
+    var pl=[['始端',m.start]];
+    for(i=0;i<m.n;i++)pl.push(['交点'+(i+1),m.nodes[i+1]]);
+    pl.push(['終端',m.end]);
+    pl.forEach(function(a){
       var tr=document.createElement('tr');
       tr.innerHTML='<td>'+a[0]+'</td><td>'+fmt(a[1].x)+'</td><td>'+fmt(a[1].y)+'</td><td>'+fmt(a[1].z)+'</td>';
       cb.appendChild(tr);
     });
 
+    /* 座標の行の下に、自動で出した値（曲げ角・ひねり・前の点からの長さ） */
+    if(m.mode==='xyz'){
+      for(i=1;i<pts.length;i++){
+        var e=$('pinfo'+i), s='', j=i-1, a2=m.act[i-1];
+        if(!e) continue;
+        if(i<pts.length-1) s+='<b>曲げ'+i+'</b> 曲げ角 <b>'+fmt(m.A[i-1])+'°</b>・回転 '+(i===1? '基準（曲げ1）' : '<b>'+sgn3(m.P[i-1])+'°</b>')+'<br>';
+        s+='前の点から：交点の間 '+fmt(m.L[j])+'・直線の実長 '+(Math.abs(a2)<1e-6? '<span class="rr">0（R の後にすぐ R）</span>' : (a2<0? '<span class="rr">'+fmt(a2)+'（曲げが重なる）</span>' : fmt(a2)));
+        e.innerHTML=s;
+      }
+    }
+
     if(m.warn){
       $('statusTxt').textContent='⚠ '+m.warn;
       $('statusTxt').className='statusTxt err';
     }else{
-      $('statusTxt').textContent=(m.startArc?'弧から開始 ':'')+(m.endArc?'弧で終了 ':'')+'| 曲げ'+m.n+'箇所 | 実直線長は内訳表を参照';
+      $('statusTxt').textContent=(m.mode==='xyz'?'座標から ':'')+(m.startArc?'弧から開始 ':'')+(m.endArc?'弧で終了 ':'')+'| 曲げ'+m.n+'箇所'+(nRR? ' | R の後にすぐ R：'+nRR+'か所' : '')+' | 実直線長は内訳表を参照';
       $('statusTxt').className='statusTxt';
     }
     draw(m); draw3d(m);
   }
 
+  /* ---- 切り替え ---- */
+  function setMode(mm){
+    mode=(mm==='seq')? 'seq' : 'xyz';
+    $('mXyz').className=(mode==='xyz')? 'on' : '';
+    $('mSeq').className=(mode==='seq')? 'on' : '';
+    $('paneXyz').style.display=(mode==='xyz')? '' : 'none';
+    $('paneSeq').style.display=(mode==='seq')? '' : 'none';
+    recalc(); persist();
+  }
+  function markSub(){
+    $('cAbs').className=(coord==='abs')? 'on' : '';
+    $('cInc').className=(coord==='inc')? 'on' : '';
+    $('stApex').className=(sType==='apex')? 'on' : '';
+    $('stReal').className=(sType==='real')? 'on' : '';
+  }
+  /* 原点から ⇔ 前の点から：同じ形のまま数字を書き直す。入っていない欄があるときは数字はそのまま */
+  function setCoord(c){
+    if(c===coord) return;
+    var r=readPts(), i, k, key, v, filled=false;
+    for(i=0;i<pts.length;i++) for(k=0;k<3;k++) if(!isBlank(pts[i][['x','y','z'][k]])) filled=true;
+    if(!r.err){
+      for(i=0;i<pts.length;i++){
+        v=(c==='inc'&&i>0)? sub(r.P[i],r.P[i-1]) : r.P[i];
+        for(k=0;k<3;k++){ key=['x','y','z'][k]; pts[i][key]=(Math.abs(v[key])<5e-5)? '' : f4(v[key]); }
+        if(i>0&&isBlank(pts[i].x)&&isBlank(pts[i].y)&&isBlank(pts[i].z)) pts[i].x='0';
+      }
+    }else if(filled) toast('入っていない欄があるので、数字はそのままにしました');
+    coord=c; markSub(); buildPts(); recalc(); persist();
+  }
+  /* 交点寸法 ⇔ 実長：同じ形のまま書き直す */
+  function setSType(t){
+    if(t===sType) return;
+    var m=computeSeq(), n=bends.length, i, v, filled=false;
+    for(i=0;i<straights.length;i++) if(!isBlank(straights[i])) filled=true;
+    if(!m.err&&!m.warn){
+      for(i=0;i<=n;i++){
+        v=(t==='real')? m.act[i] : m.Leff[i];
+        if(t==='apex'&&n>0&&(i===0||i===n)&&Math.abs(m.act[i])<5e-5) v=0;
+        straights[i]=f4(v);
+      }
+    }else if(filled) toast('入っていない欄・重なる曲げがあるので、数字はそのままにしました');
+    sType=t; markSub(); buildRows(); recalc(); persist();
+  }
+  /* 座標 → 曲げの順（実長）。置き方の向きは「曲げの順」の約束（X へ進み、曲げ1は XY 面）に置き直す */
+  function toSeq(){
+    var m=computeXYZ(), i;
+    if(m.err||m.warn){ toast('先に座標と R を正しく入れてください'); return; }
+    if(m.n>MAXBEND){ toast('曲げは最大'+MAXBEND+'箇所です'); return; }
+    straights=[]; bends=[];
+    for(i=0;i<=m.n;i++) straights.push(Math.abs(m.act[i])<5e-5? '0' : f4(m.act[i]));
+    for(i=0;i<m.n;i++) bends.push({a:f4(m.A[i]), r:f4(m.R[i]), p:(i>0? f4(m.P[i]) : '')});
+    sType='real'; markSub(); buildRows(); setMode('seq');
+    toast('曲げの順（実長）に写しました。置き方の向きは変わります');
+  }
+  /* 曲げの順 → 座標（原点から） */
+  function toXyz(){
+    var m=computeSeq(), i, q=[];
+    if(m.err||m.warn){ toast('先に直線と曲げを正しく入れてください'); return; }
+    function P3(p,r){ return {x:f4(p.x), y:f4(p.y), z:f4(p.z), r:r}; }
+    q.push(P3(m.start,''));
+    for(i=0;i<m.n;i++) q.push(P3(m.nodes[i+1], f4(m.R[i])));
+    q.push(P3(m.end,''));
+    pts=q; coord='abs'; comR=''; markSub(); buildPts(); setMode('xyz');
+    toast('座標（原点から）に写しました');
+  }
+
   /* ---- 保存（v79）----
      入力を端末の中だけに保存する。送信はしない。
      保存するのは<打った文字そのまま>で、答えは保存しない（開くたびに計算し直す）。
-     形が違うものが入っていても落ちないよう、読み込み側で作り直す。 */
+     形が違うものが入っていても落ちないよう、読み込み側で作り直す。
+     v179：両方の入れ方を持つ（m＝入れ方、t＝直線の長さの種類、p＝座標の行、c＝座標の入れ方、cr＝共通の R）。 */
   var SKEY_ST="bendguide3d_v1";
   function snapshot(){
-    var i, bs=[];
+    var i, bs=[], ps=[];
     for(i=0;i<bends.length;i++) bs.push({a:String(bends[i].a||''),r:String(bends[i].r||''),p:String(bends[i].p||'')});
-    return { s:straights.slice(), b:bs };
+    for(i=0;i<pts.length;i++) ps.push({x:str(pts[i].x),y:str(pts[i].y),z:str(pts[i].z),r:str(pts[i].r)});
+    return { m:mode, s:straights.slice(), b:bs, t:sType, p:ps, c:coord, cr:str(comR) };
   }
   function applySaved(o){
     if(!o||typeof o!=="object") return false;
-    var i, n, bs=[], ss=[];
+    var i, n, bs=[], ss=[], ps=[], q;
     var ob=(o.b&&o.b.length)?o.b:[];
     var os=(o.s&&o.s.length)?o.s:[];
     n=ob.length; if(n>MAXBEND) n=MAXBEND;
     for(i=0;i<n;i++) bs.push({a:String((ob[i]&&ob[i].a)||''),r:String((ob[i]&&ob[i].r)||''),p:String((ob[i]&&ob[i].p)||'')});
     for(i=0;i<=n;i++) ss.push(String(os[i]==null?"":os[i]));
-    bends=bs; straights=ss;
+    var op=(o.p&&o.p.length)? o.p : null;
+    if(op){
+      n=Math.min(op.length,MAXPT);
+      for(i=0;i<n;i++){
+        q=op[i]||{};
+        if(Object.prototype.toString.call(q)==='[object Array]') q={x:q[0],y:q[1],z:q[2],r:q[3]};
+        ps.push({x:str(q.x),y:str(q.y),z:str(q.z),r:str(q.r)});
+      }
+      while(ps.length<2) ps.push(blankPt());
+    }else ps=[blankPt(),blankPt(),blankPt()];
+    bends=bs; straights=ss; pts=ps;
+    sType=(o.t==='real')? 'real' : 'apex';
+    coord=(o.c==='inc')? 'inc' : 'abs';
+    comR=str(o.cr);
+    mode=(o.m==='xyz'||o.m==='seq')? o.m : 'seq';   /* v178 までの保存（m が無い）は「曲げの順」 */
     return true;
   }
   function persist(){
@@ -957,10 +1299,12 @@
       if(o) applySaved(o);
     }catch(e){}
   }
+  function buildAll(){ markSub(); buildRows(); buildPts(); }
   window.snapshot=snapshot; window.applySaved=applySaved;
   window.persist=persist;
   /* ── 記録スニペットへの差込み（v80）── */
   window.krLabel=function(){
+    if(mode==='xyz') return '座標 交点'+(pts.length-2)+'か所'+(isBlank(comR)? '' : ' / R'+comR);
     var n=bends.length, L=straights[0]||"";
     return (n?("曲げ"+n+"箇所"):"曲げなし")+(L?(" / 直線"+L):"");
   };
@@ -968,9 +1312,25 @@
     var i;
     if(straights[0]&&straights[0]!=="") return true;
     for(i=0;i<bends.length;i++) if((bends[i].a&&bends[i].a!=="")||(bends[i].r&&bends[i].r!=="")) return true;
+    for(i=0;i<pts.length;i++) if(!isBlank(pts[i].x)||!isBlank(pts[i].y)||!isBlank(pts[i].z)) return true;
     return false;
   };
-  window.krRedraw=function(){ buildRows(); recalc(); persist(); };
+  window.krRedraw=function(){ buildAll(); setMode(mode); };
+
+  /* ---- 使い方の例（v179）：例の形を保存の形で持ち、読み込みと同じ道で入れる（前の入力が残らない） ---- */
+  var EX={
+    xyz1:{m:'xyz',c:'abs',cr:'20',p:[['0','0','0'],['120','0','0'],['180','80','50'],['180','180','150']]},
+    xyz2:{m:'xyz',c:'inc',cr:'20',p:[['0','0','0'],['50','0','0'],['0','40','0'],['0','0','50']]},
+    seq3:{m:'seq',t:'real',s:['30','0','30'],b:[{a:'90',r:'20',p:''},{a:'90',r:'20',p:'90'}]},
+    twist90:{m:'seq',t:'apex',s:['50','50','50'],b:[{a:'90',r:'10',p:''},{a:'90',r:'10',p:'90'}]}
+  };
+  window.S={};
+  window.bgExample=function(){
+    var k=window.S&&window.S.ex;
+    if(!EX[k]) return;
+    applySaved(JSON.parse(JSON.stringify(EX[k])));
+    buildAll(); setMode(mode);
+  };
 
   /* ---- イベント ---- */
   $('segList').addEventListener('input',function(e){
@@ -981,6 +1341,18 @@
     if(ty==='a')bends[i].a=t.value;
     if(ty==='r')bends[i].r=t.value;
     if(ty==='p')bends[i].p=t.value;
+    recalc(); persist();
+  });
+  $('ptList').addEventListener('input',function(e){
+    var t=e.target, i=t.getAttribute('data-i'), q=t.getAttribute('data-q');
+    if(i==null||!q||!pts[i]) return;
+    pts[i][q]=t.value;
+    recalc(); persist();
+  });
+  $('fComR').addEventListener('input',function(){
+    comR=this.value;
+    var rs=document.querySelectorAll('#ptList [data-q="r"]'), i;
+    for(i=0;i<rs.length;i++) rs[i].setAttribute('placeholder',isBlank(comR)? '―' : '共通');
     recalc(); persist();
   });
   $('addBend').addEventListener('click',function(){
@@ -994,6 +1366,24 @@
     bends.pop();straights.pop();
     buildRows();recalc();persist();
   });
+  $('addPt').addEventListener('click',function(){
+    if(pts.length>=MAXPT){toast('交点は最大'+(MAXPT-2)+'か所です');return}
+    pts.splice(pts.length-1,0,blankPt());
+    buildPts();recalc();persist();
+  });
+  $('delPt').addEventListener('click',function(){
+    if(pts.length<=2){toast('交点がありません');return}
+    pts.splice(pts.length-2,1);
+    buildPts();recalc();persist();
+  });
+  $('mXyz').addEventListener('click',function(){ setMode('xyz'); });
+  $('mSeq').addEventListener('click',function(){ setMode('seq'); });
+  $('cAbs').addEventListener('click',function(){ setCoord('abs'); });
+  $('cInc').addEventListener('click',function(){ setCoord('inc'); });
+  $('stApex').addEventListener('click',function(){ setSType('apex'); });
+  $('stReal').addEventListener('click',function(){ setSType('real'); });
+  $('toSeq').addEventListener('click',toSeq);
+  $('toXyz').addEventListener('click',toXyz);
 
   var toastTimer=null;
   function toast(msg){
@@ -1003,8 +1393,8 @@
   }
 
   restoreSaved();
-  buildRows();
-  recalc();
+  buildAll();
+  setMode(mode);
 })();
 </script>
 

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1F3341">
-<meta name="description" content="フランジ等の位相ズレ(クロッキング)計算。位相角と円周方向ズレ量の相互換算、等配穴の折り返し、傾斜計2点入力、公差判定に対応。計算は端末内で完結します。">
+<meta name="description" content="フランジ等の位相ズレ(クロッキング)計算。両側で PCD・穴数が違うフランジにも対応。2穴の高さ差・傾斜計・円周ズレの3つの測り方を立体図で示し、位相角と許容mmを相互換算。等配穴の折り返し、千鳥の狙い角、公差判定。計算は端末内で完結します。">
 <title>位相ズレ | 検査計算ツール</title>
 <style>
   :root{
@@ -36,13 +36,34 @@
   .mode-lg{
     display:grid;grid-template-columns:1fr 1fr;
     border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;
-    margin-bottom:10px;
+    margin-bottom:12px;
   }
   .mode-lg button{
-    font-size:13px;font-weight:700;padding:10px 4px;border:none;
+    font-size:13px;font-weight:700;padding:11px 4px;border:none;min-height:44px;
     background:var(--sheet);color:var(--ink);letter-spacing:.03em;
   }
   .mode-lg button.on{background:var(--ink);color:#fff}
+
+  /* v178: 測り方は<絵で選ぶ>（3枚のカード）。文字だけでは違いが分かりにくい、というムギさんの声から。 */
+  .msec{font-size:11px;font-weight:700;color:#5B707E;letter-spacing:.06em;margin:2px 2px 6px}
+  .mcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+  .mcard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;min-width:0;padding:5px 4px 8px;
+    font:inherit;color:var(--ink);background:var(--sheet);border:1.5px solid #C9D3DA;border-radius:10px;cursor:pointer;text-align:center}
+  .mcard svg{display:block;width:100%;height:auto;background:#FBFCFC;border-radius:6px}
+  .mcard b{font-size:12.5px;line-height:1.3}
+  .mcard small{font-size:10px;color:#5B707E;line-height:1.3}
+  .mcard .tag{align-self:center;font-size:9.5px;font-weight:700;color:#fff;background:#B23B2E;border-radius:99px;padding:1px 7px;margin-top:1px}
+  .mcard.on{border-color:var(--ink);background:#E8EFF3;box-shadow:inset 0 0 0 1.5px var(--ink)}
+  .mcard.on b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+
+  /* 選んだ測り方の立体図。図の番号と、下の入力欄の番号をそろえる。 */
+  .fig3{background:var(--sheet);border:1.5px solid var(--ink);border-radius:10px;padding:8px 10px 10px;margin-bottom:12px}
+  .fig3 h3{font-size:13px;font-weight:700;margin:0 0 4px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}
+  .fig3 h3 small{font-size:10.5px;font-weight:600;color:#5B707E}
+  .fig3 svg{display:block;width:100%;height:auto;background:#FBFCFC;border-radius:6px}
+  .fig3 ol{margin:7px 0 0;padding-left:1.35em;font-size:12px;line-height:1.7}
+  .fig3 ol b{color:#B4232C}
+  .fig3 .warn{margin-top:6px;font-size:11.5px;line-height:1.6;color:#B23B2E;font-weight:700}
 
   .sheet{background:var(--sheet);border:2px solid var(--ink);padding:5px}
   .sheet-inner{border:1px solid var(--ink)}
@@ -64,6 +85,8 @@
     background:var(--ink);color:#fff;font-size:12px;font-weight:700;
     display:flex;align-items:center;justify-content:center;
   }
+  .badge.b{background:#D63426}
+  .badge.t{background:#fff;color:var(--ink);border:1.5px solid var(--ink);font-size:11px}
   .row label{font-size:13px;font-weight:600}
   .row label small{display:block;font-size:10px;font-weight:400;color:#5B707E}
   .row input{
@@ -76,11 +99,19 @@
   .row input:focus{border-bottom-color:var(--red)}
   .unit{font-size:12px;color:#5B707E}
 
+  /* A 基準側・B 対象側の囲み（左の太線の色で見分ける：A＝紺、B＝赤。図の色と同じ） */
+  .side{background:var(--sheet);border:1px solid #D5DDE2;border-left:5px solid var(--ink);border-radius:10px;padding:6px 6px 8px}
+  .side.b{border-left-color:#D63426}
+  .sideHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;font-size:13px;font-weight:700;padding:3px 6px 5px}
+  .sideHead small{font-size:10.5px;font-weight:600;color:#5B707E}
+  .side .row{border:none;border-top:1px solid #EDF1F3;border-radius:0;padding:9px 6px}
+  .side .note{margin:4px 6px 0}
+
   .instTgl{
     margin-top:10px;width:100%;
-    display:flex;align-items:center;justify-content:space-between;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
     background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;
-    padding:11px 12px;font-size:13px;font-weight:600;color:var(--ink);
+    padding:11px 12px;font-size:13px;font-weight:600;color:var(--ink);min-height:44px;
   }
   .instTgl .sw{
     width:44px;height:26px;border-radius:13px;background:#D5DDE2;position:relative;flex:none;
@@ -113,7 +144,7 @@
     .tolrow .row{flex:1 1 auto;width:100%}
   }
   .mode{display:inline-flex;border:1px solid var(--ink);border-radius:7px;overflow:hidden;flex:none}
-  .mode button{font-size:11px;padding:6px 10px;border:none;background:var(--sheet);color:var(--ink);font-weight:700}
+  .mode button{font-size:11px;padding:6px 10px;border:none;background:var(--sheet);color:var(--ink);font-weight:700;min-height:34px}
   .mode button.on{background:var(--ink);color:#fff}
 
   .dro{
@@ -130,7 +161,7 @@
   .judge .res{font-size:28px;font-weight:800;letter-spacing:.15em}
   .judge .res.ok{color:var(--dro-green);text-shadow:0 0 12px rgba(66,215,125,.4)}
   .judge .res.ng{color:var(--dro-red);text-shadow:0 0 12px rgba(255,90,72,.45)}
-  .judge .res.none{color:#4a555b;font-size:14px;font-weight:600;letter-spacing:.04em}
+  .judge .res.none{color:#7d8a91;font-size:14px;font-weight:600;letter-spacing:.04em}
   .dro-grid{
     display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;
     border-top:1px solid #2a3034;margin-top:10px;padding-top:10px;
@@ -143,12 +174,12 @@
     font-variant-numeric:tabular-nums;
     font-size:18px;font-weight:600;color:var(--dro-dim);
   }
-  .cellv .s{color:#5d6a71;font-size:10px}
+  .cellv .s{color:#7d8a91;font-size:10px}
   .dro-foot{
     display:flex;align-items:center;justify-content:space-between;
     margin-top:10px;border-top:1px solid #2a3034;padding-top:9px;gap:8px;
   }
-  .statusTxt{color:#5d6a71;font-size:11px;letter-spacing:.02em;line-height:1.6}
+  .statusTxt{color:#8C9AA2;font-size:11px;letter-spacing:.02em;line-height:1.6}
   .statusTxt.err{color:#FF8A7E}
 
   footer{margin-top:16px;font-size:11px;color:#5B707E;line-height:1.7;text-align:center;letter-spacing:.03em}
@@ -216,195 +247,176 @@
   <div class="gb">
     <h4>使い方</h4>
     <ol>
-      <li>現場で測った mm から角度を出すなら<b>「実測mm → 角度」</b>。図面の角度公差を、現場で使う mm の限界値に翻訳するなら<b>「角度 → 許容mm」</b>。</li>
-      <li><b>mmの測り方</b>を選びます。<b>円周ズレ</b>＝穴1つが円周方向に動く量。<b>2穴の高さ差</b>＝向かい合う2穴のピン頂点の高さ差（Δh）。</li>
-      <li>高さ差は<b>効きが2倍</b>になりますが、÷2 はツールが自動で行います。手計算は不要です。</li>
-      <li><b>PCD</b> と実測値を入れると換算します。公差は角度でも mm でも判定できます。</li>
+      <li>まず<b>測り方を絵で選びます</b>（2穴の高さ差／傾斜計／円周ズレ）。選んだ測り方の立体図に、<b>どこを測るかが番号</b>で出ます。下の入力欄も同じ番号です。</li>
+      <li><b>A 基準側</b>と<b>B 対象側</b>の PCD・穴数を入れます。両端のフランジで <b>PCD が違うときは B に B側の PCD</b> を入れます（空欄なら A と同じ）。</li>
+      <li>測った値を番号の欄に入れると、<b>位相ズレ（角度）</b>と、A・B それぞれの PCD での mm が出ます。公差は角度でも mm でも判定できます。</li>
+      <li>図面の角度公差を、現場で読む mm の限界に直すときは<b>「角度公差 → 許容mm」</b>。</li>
+      <li>図面で A と B の穴を<b>わざとずらしている</b>（千鳥など）ときは、「図面で A と B の穴をずらしている」を入れて狙いの角度を入れます。位相ズレは狙いとの差で出ます。</li>
       <li><b>キー溝や横穴（交差穴）を基準に</b>、横穴・PCD の穴の角度ズレを Vブロック・ハイトゲージやノギスで測った値から出すときは、<a href="../key-phase/">キー溝・横穴の位相（TOOL-47）</a>を使います。</li>
     </ol>
     <div class="gx">
-      <h4>測り方 ── ダンベルフランジの位相</h4>
-      <div class="gfigw"><svg viewBox="0 0 300 132" role="img" aria-label="定盤に置いたダンベル形フランジ。基準側Aは向かい合う2穴が同じ高さ、対象側Bは高さ差Δhが出る図">
-        <rect x="110" y="44" width="70" height="36" rx="5" fill="#F2F6F8" stroke="#8FA2AF" stroke-width="1"/>
-        <circle cx="76" cy="62" r="42" fill="#F2F6F8" stroke="#8FA2AF" stroke-width="1"/>
-        <circle cx="214" cy="62" r="42" fill="#F2F6F8" stroke="#8FA2AF" stroke-width="1"/>
-        <line x1="44" y1="62" x2="108" y2="62" stroke="#1F3341" stroke-width="0.8" stroke-dasharray="7 2 1.5 2"/>
-        <line x1="187.4" y1="70.7" x2="272" y2="70.7" stroke="#D63426" stroke-width="0.7" stroke-dasharray="3 2"/>
-        <line x1="240.6" y1="53.3" x2="272" y2="53.3" stroke="#D63426" stroke-width="0.7" stroke-dasharray="3 2"/>
-        <circle cx="76" cy="62" r="9" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="214" cy="62" r="9" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="90" cy="37.8" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="62" cy="37.8" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="62" cy="86.2" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="90" cy="86.2" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="104" cy="62" r="4.2" fill="#fff" stroke="#1F3341" stroke-width="1.8"/>
-        <circle cx="48" cy="62" r="4.2" fill="#fff" stroke="#1F3341" stroke-width="1.8"/>
-        <circle cx="219.8" cy="34.6" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="193.2" cy="43.3" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="208.2" cy="89.4" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="234.8" cy="80.7" r="3.6" fill="#fff" stroke="#1F3341" stroke-width="1"/>
-        <circle cx="240.6" cy="53.3" r="4.2" fill="#D63426"/>
-        <circle cx="187.4" cy="70.7" r="4.2" fill="#D63426"/>
-        <line x1="276" y1="53.3" x2="276" y2="70.7" stroke="#D63426" stroke-width="1.2"/>
-        <polygon points="276,53.3 273.4,57.5 278.6,57.5" fill="#D63426"/>
-        <polygon points="276,70.7 273.4,66.5 278.6,66.5" fill="#D63426"/>
-        <text x="281" y="65" font-size="8.5" fill="#D63426">Δh</text>
-        <line x1="14" y1="108" x2="286" y2="108" stroke="#5B707E" stroke-width="1.4"/>
-        <line x1="24" y1="108" x2="18" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="54" y1="108" x2="48" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="84" y1="108" x2="78" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="114" y1="108" x2="108" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="144" y1="108" x2="138" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="174" y1="108" x2="168" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="204" y1="108" x2="198" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="234" y1="108" x2="228" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <line x1="264" y1="108" x2="258" y2="114" stroke="#5B707E" stroke-width="0.7"/>
-        <text x="16" y="104" font-size="7.5" fill="#5B707E">定盤</text>
-        <text x="76" y="126" font-size="8.5" fill="#1F3341" text-anchor="middle">A 基準側(高さを揃える)</text>
-        <text x="214" y="126" font-size="8.5" fill="#D63426" text-anchor="middle">B 対象側(差が出る)</text>
-      </svg></div>
-      <p>位相角をベベルスコヤで直読すると、実力は ±0.3〜0.5° 程度で判定になりません。定盤に置いて<b>向かい合う2穴の高さ差</b>を読むほうが確実です。</p>
-      <ol>
-        <li>A側の向かい合う2穴（6穴なら1番と4番）が<b>同じ高さ</b>になるように据える。これが基準。</li>
-        <li>その2穴に<b>同じピン</b>を入れ、ピン頂点の高さを読む。差がゼロになるまで追い込む。</li>
-        <li><b>部品を動かさずに</b>、B側の対応する2穴も同じピンで読む。その差が Δh。</li>
-      </ol>
-    <div class="src">
-      <b>計算のしかた</b><br>
-      ・弧長で読むとき … <code>弧長 = r × θ</code>（θ はラジアン。度で入れた値を <code>θ×π/180</code> に直しています）<br>
-      ・弦（直線距離）で読むとき … <code>Δh = PCD × sin θ</code>　向かい合う位置のずれを直線で測る場合の関係です<br>
-      ・角度は<b>度・分・秒</b>でも入れられます（<code>1°47′24″</code> の形式）。内部では度の小数に直してから計算します<br>
-      ・角度規約は他のツールとそろえて<b>真上0°・時計回りが＋</b>です<br>
-      ・図の表示は絶対値60°までに丸めています（それ以上は図が読めなくなるため）。<b>数値は丸めずに計算しています</b>。<br>
-      弧長と弦は θ が小さいうちはほぼ同じ値になりますが、角度が大きくなると離れます。<b>図面がどちらで指示しているか</b>を確かめて使ってください。
-    </div>
-      <p>同じピンなら径が打ち消し合うので、頂点同士の差＝穴中心同士の差になります。</p>
-      <p class="gset">実測mm → 角度 ／ mmの測り方: 2穴の高さ差 ／ PCD 100 ／ Δh 0.5</p>
-      <p class="gread">読み方：位相角 ≈ <b>0.287°</b>。Δh = PCD×sin(位相角) で、穴1つぶんの円周ズレはこの半分（0.250mm）です。</p>
-      <button class="gbtn" type="button" data-ex='{"set":[{"click":"#mDist"},{"click":"#mDh"},{"id":"fPcd","v":100},{"id":"fS","v":0.5},{"id":"fDeg","v":""},{"id":"fN","v":""},{"id":"fTol","v":""}]}' onclick="tryExample(this)">この例を試す</button>
+      <h4>例1 ── ダンベルフランジ（両側 PCD100・6穴）</h4>
+      <p>位相角をベベルスコヤで直読すると、実力は ±0.3〜0.5° 程度で判定になりません。定盤に寝かせて<b>左右の2穴の高さ</b>を読むほうが確実です。A側を揃えてから B側だけ読んだ例です（①②は空欄）。</p>
+      <p class="gset">測った値 → 位相角 ／ 2穴の高さ差 ／ A PCD 100・6穴 ／ ③ 50.250 ④ 49.750</p>
+      <p class="gread">読み方：位相ズレ ≈ <b>+0.2865°</b>（A側から見て時計回り）。③−④ = 0.5 を PCD100 で割って asin。</p>
+      <button class="gbtn" type="button" data-ex='{"set":[{"click":"#swDist"},{"click":"#swDh"},{"id":"fPcd","v":100},{"id":"fPcdB","v":""},{"id":"fN","v":6},{"id":"fNB","v":""},{"id":"fH1","v":""},{"id":"fH2","v":""},{"id":"fH3","v":50.25},{"id":"fH4","v":49.75},{"id":"fOff","v":""},{"id":"fTol","v":""}]}' onclick="tryExample(this)">この例を試す</button>
     </div>
     <div class="gx">
-      <h4>例 ── 図面の ±0.2° は現場で何mm？</h4>
-      <div class="gxin">
-        <div class="gfig"><svg viewBox="0 0 120 120" role="img" aria-label="位相角δだけずれた穴の円周方向ズレ量の図">
-          <circle cx="60" cy="60" r="38" fill="none" stroke="#8FA2AF" stroke-width="1" stroke-dasharray="4 2"/>
-          <line x1="60" y1="60" x2="60" y2="22" stroke="#1F3341" stroke-width="1"/>
-          <circle cx="60" cy="22" r="3.2" fill="#fff" stroke="#1F3341" stroke-width="1.3"/>
-          <line x1="60" y1="60" x2="71" y2="24.5" stroke="#D63426" stroke-width="1"/>
-          <circle cx="71" cy="24.5" r="3.2" fill="#D63426"/>
-          <path d="M60,22 A38 38 0 0 1 71,24.5" fill="none" stroke="#D63426" stroke-width="1.8"/>
-          <text x="58" y="15" font-size="7.5" fill="#5B707E" text-anchor="middle">正規</text>
-          <text x="84" y="24" font-size="7.5" fill="#D63426" text-anchor="middle">実際</text>
-          <text x="66" y="41" font-size="8" fill="#D63426">δ</text>
-        </svg></div>
-        <div class="gtxt">
-          <p>PCD100 に ±0.2° の位相公差。現場に出る前に mm の限界値へ翻訳しておく。</p>
-          <p class="gset">角度 → 許容mm ／ mmの測り方: 2穴の高さ差 ／ PCD 100 ／ 位相角 0.2</p>
-          <p class="gread">読み方：高さ差 Δh で <b>0.349mm</b> まで。これを紙に書いて現場へ。（円周ズレで見るなら半分の 0.175mm）</p>
-          <button class="gbtn" type="button" data-ex='{"set":[{"click":"#mAng"},{"click":"#mDh"},{"id":"fPcd","v":100},{"id":"fDeg","v":0.2},{"id":"fS","v":""},{"id":"fN","v":""},{"id":"fTol","v":""}]}' onclick="tryExample(this)">この例を試す</button>
-        </div>
-      </div>
+      <h4>例2 ── 両側で PCD が違う（A PCD100・6穴／B PCD160・8穴）</h4>
+      <p>A側を揃えなくても、<b>4つ読めば</b>出ます。各側で傾きを出して引き算します。</p>
+      <p class="gset">2穴の高さ差 ／ A PCD 100・6穴 ／ B PCD 160・8穴 ／ ① 50.10 ② 50.00 ③ 80.80 ④ 80.00</p>
+      <p class="gread">読み方：A の傾き ≈ 0.0573°、B の傾き ≈ 0.2865° → 位相ズレ ≈ <b>+0.2292°</b>。</p>
+      <button class="gbtn" type="button" data-ex='{"set":[{"click":"#swDist"},{"click":"#swDh"},{"id":"fPcd","v":100},{"id":"fPcdB","v":160},{"id":"fN","v":6},{"id":"fNB","v":8},{"id":"fH1","v":50.1},{"id":"fH2","v":50},{"id":"fH3","v":80.8},{"id":"fH4","v":80},{"id":"fOff","v":""},{"id":"fTol","v":""}]}' onclick="tryExample(this)">この例を試す</button>
+    </div>
+    <div class="gx">
+      <h4>例3 ── 図面の ±0.2° は現場で何mm？（A PCD100／B PCD160）</h4>
+      <p>現場に出る前に、mm の限界に直しておきます。PCD が違うと、同じ角度でも mm が変わります。</p>
+      <p class="gset">角度公差 → 許容mm ／ 2穴の高さ差 ／ A PCD 100 ／ B PCD 160 ／ δ 0.2</p>
+      <p class="gread">読み方：B側で高さ差を読むなら <b>0.559mm</b> まで（A側の PCD100 で読むなら 0.349mm）。</p>
+      <button class="gbtn" type="button" data-ex='{"set":[{"click":"#swAng"},{"click":"#swDh"},{"id":"fPcd","v":100},{"id":"fPcdB","v":160},{"id":"fDeg","v":0.2}]}' onclick="tryExample(this)">この例を試す</button>
+    </div>
+    <div class="src">
+      <b>計算のしかた</b><br>
+      ・2穴の高さ差 … A・B それぞれで <code>傾き θ = asin((左 − 右) ÷ PCD)</code>。位相角 <code>δ = θB − θA</code>。同じピンなら径は打ち消し合います<br>
+      ・傾斜計 … <code>δ = ② − ①</code>（±180° に直す）<br>
+      ・円周ズレ … <code>δ = s ÷ (B の PCD ÷ 2)</code>（ラジアンを度に）<br>
+      ・mm に直すとき … <code>弧長 s = r × δ</code>、<code>2穴の高さ差 Δh = PCD × sin δ</code>（A・B それぞれの PCD で）<br>
+      ・等配の折り返し … 両側の穴数の<b>最小公倍数</b>で1ピッチ（6穴と8穴 → 360 ÷ 24 = 15°）。同じ穴数なら 360 ÷ 穴数<br>
+      ・角度の向きは他のツールとそろえて<b>時計回りが＋</b>（A側から見て）。角度は<b>度・分・秒</b>でも入れられます（<code>1°47′24″</code> や <code>1 47 24</code>）<br>
+      ・図は見やすく誇張・丸めています。<b>数値は丸めずに計算しています</b>。
     </div>
   </div>
 </details>
 
-
-
-  <div class="mode-lg" role="group" aria-label="計算方向">
-    <button type="button" id="mDist" class="on">実測mm → 角度</button>
-    <button type="button" id="mAng">角度 → 許容mm</button>
+  <div class="mode-lg" role="group" aria-label="計算の向き">
+    <button type="button" id="swDist" class="on">測った値 → 位相角</button>
+    <button type="button" id="swAng">角度公差 → 許容mm</button>
   </div>
 
-  <div class="measrow">
-    <span class="measlbl">mmの測り方</span>
-    <div class="mode" role="group" aria-label="mmの測り方">
-      <button type="button" id="mArc" class="on">円周ズレ</button>
-      <button type="button" id="mDh">2穴の高さ差</button>
-    </div>
+  <div class="msec">測り方を選ぶ（絵を押す）</div>
+  <div class="mcards" role="group" aria-label="測り方">
+    <button type="button" class="mcard on" id="swDh" aria-pressed="true"><svg viewBox="0 0 300 226" aria-hidden="true"></svg><b>2穴の高さ差</b><small>定盤・ハイトゲージ</small><span class="tag">おすすめ</span></button>
+    <button type="button" class="mcard" id="swInc" aria-pressed="false"><svg viewBox="0 0 300 226" aria-hidden="true"></svg><b>傾斜計</b><small>2穴に棒を渡す</small></button>
+    <button type="button" class="mcard" id="swArc" aria-pressed="false"><svg viewBox="0 0 300 226" aria-hidden="true"></svg><b>円周ズレ</b><small>三次元・投影機</small></button>
   </div>
-  <div class="note" id="measNote">穴1つが円周方向に動く量で見ます（弧長 s = r×θ）。</div>
 
-  <!-- 図面シート -->
-  <div class="sheet">
-    <div class="sheet-inner">
-      <svg viewBox="0 0 340 250" role="img" aria-label="基準円上の正規の穴位置と、位相がずれた実際の穴位置の関係図">
-        <defs>
-          <marker id="arRed" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0,0 L8,3 L0,6 z" fill="#D63426"/>
-          </marker>
-        </defs>
-        <line x1="70" y1="132" x2="270" y2="132" stroke="#8FA2AF" stroke-width="1" stroke-dasharray="12 3 2 3"/>
-        <line x1="170" y1="32" x2="170" y2="232" stroke="#8FA2AF" stroke-width="1" stroke-dasharray="12 3 2 3"/>
-        <circle cx="170" cy="132" r="86" fill="none" stroke="#8FA2AF" stroke-width="1" stroke-dasharray="12 3 2 3"/>
-        <circle cx="170" cy="132" r="2.5" fill="#1F3341"/>
-        <text x="8" y="16" font-size="10" fill="#5B707E">+は反時計回り(見る向きで統一)</text>
-        <g id="dyn"></g>
-      </svg>
-      <div class="titleblock">
-        <div><b>品名</b> 位相ズレ</div>
-        <div><b>方式</b> <span id="tbMethod">弧長=r×θ</span></div>
-        <div>TOOL-17</div>
-      </div>
-    </div>
+  <!-- v178: 選んだ測り方の立体図。番号は下の入力欄の番号と同じ。 -->
+  <div class="fig3" id="fig3">
+    <h3><span id="figTitle">ここを測る</span><small>A側（手前）から見た向き</small></h3>
+    <svg id="fig" viewBox="0 0 340 228" role="img" aria-label="測る所の立体図"></svg>
+    <ol id="figSteps"></ol>
+    <div class="warn" id="figWarn" style="display:none"></div>
   </div>
 
   <!-- 入力 -->
   <div class="inputs">
-    <div class="row">
-      <span class="badge">1</span>
-      <label for="fPcd">基準円 PCD<small>穴のピッチ円直径</small></label>
-      <input id="fPcd" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
-      <span class="unit">mm</span>
-    </div>
     <div class="row" id="rowAng" style="display:none">
-      <span class="badge">2</span>
-      <label for="fDeg">位相角の差 δ<small>度分秒可(例: 0 30 = 0.5°)</small></label>
+      <span class="badge t">δ</span>
+      <label for="fDeg">図面の位相の公差 δ<small>度分秒可（例: 0 12 = 0.2°）</small></label>
       <input id="fDeg" type="text" inputmode="decimal" autocomplete="off" placeholder="±―">
       <span class="unit">°</span>
     </div>
-    <div class="row" id="rowDist">
-      <span class="badge">2</span>
-      <label for="fS" id="labS">円周方向ズレ量<small id="labSs">PCD上での実測(±)</small></label>
-      <input id="fS" type="text" inputmode="decimal" autocomplete="off" placeholder="±―">
-      <span class="unit">mm</span>
-    </div>
-    <div class="row">
-      <span class="badge">3</span>
-      <label for="fN">等配穴数 n<small>任意: 1穴ピッチに折り返して評価</small></label>
-      <input id="fN" type="text" inputmode="numeric" autocomplete="off" placeholder="―">
-      <span class="unit">穴</span>
-    </div>
-  </div>
 
-  <button class="instTgl" type="button" id="incTgl" style="display:none">
-    <span>傾斜計2点入力(基準側A・対象側B)</span>
-    <span class="sw"></span>
-  </button>
-  <div class="subBox" id="incBox">
-    <div class="inputs">
+    <div class="side" id="sideA">
+      <div class="sideHead"><span>A 基準側</span><small>手前・基準にする側</small></div>
       <div class="row">
         <span class="badge">A</span>
-        <label for="fA">基準側の角度<small>傾斜計の読み</small></label>
+        <label for="fPcd">PCD<small>A側の穴のピッチ円直径</small></label>
+        <input id="fPcd" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+      <div class="row" id="rowNA">
+        <span class="badge t">n</span>
+        <label for="fN">穴数<small>任意: 1穴ピッチに折り返して評価</small></label>
+        <input id="fN" type="text" inputmode="numeric" autocomplete="off" placeholder="―">
+        <span class="unit">穴</span>
+      </div>
+      <div class="row mDh">
+        <span class="badge">1</span>
+        <label for="fH1">左の穴のピンの高さ<small>ハイトゲージの読み（A側）</small></label>
+        <input id="fH1" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+      <div class="row mDh">
+        <span class="badge">2</span>
+        <label for="fH2">右の穴のピンの高さ<small>ハイトゲージの読み（A側）</small></label>
+        <input id="fH2" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+      <div class="note mDh">A側を同じ高さに揃えてから測ったなら、①②は<b>空欄</b>でかまいません。</div>
+      <div class="row mInc">
+        <span class="badge">1</span>
+        <label for="fA">A側の角度計の読み<small>左右の2穴に渡した棒の上で</small></label>
         <input id="fA" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
         <span class="unit">°</span>
       </div>
+      <div class="note mArc">A側の穴 <b>①</b> が基準です（ここに入れる値はありません）。</div>
+    </div>
+
+    <div class="side b" id="sideB">
+      <div class="sideHead"><span>B 対象側</span><small>奥・ズレを見る側</small></div>
       <div class="row">
-        <span class="badge">B</span>
-        <label for="fB">対象側の角度<small>傾斜計の読み</small></label>
+        <span class="badge b">B</span>
+        <label for="fPcdB">PCD<small>空欄＝A と同じ</small></label>
+        <input id="fPcdB" type="text" inputmode="decimal" autocomplete="off" placeholder="A と同じ">
+        <span class="unit">mm</span>
+      </div>
+      <div class="row" id="rowNB">
+        <span class="badge t">n</span>
+        <label for="fNB">穴数<small>空欄＝A と同じ</small></label>
+        <input id="fNB" type="text" inputmode="numeric" autocomplete="off" placeholder="A と同じ">
+        <span class="unit">穴</span>
+      </div>
+      <div class="row mDh">
+        <span class="badge b">3</span>
+        <label for="fH3">左の穴のピンの高さ<small>ハイトゲージの読み（B側）</small></label>
+        <input id="fH3" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+      <div class="row mDh">
+        <span class="badge b">4</span>
+        <label for="fH4">右の穴のピンの高さ<small>ハイトゲージの読み（B側）</small></label>
+        <input id="fH4" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">mm</span>
+      </div>
+      <div class="row mInc">
+        <span class="badge b">2</span>
+        <label for="fB">B側の角度計の読み<small>A と同じ向きに置いて</small></label>
         <input id="fB" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
         <span class="unit">°</span>
       </div>
+      <div class="row mArc">
+        <span class="badge b">2</span>
+        <label for="fS">B の穴の円周ズレ s<small>狙いの位置から・B の PCD 上（時計回り＋）</small></label>
+        <input id="fS" type="text" inputmode="decimal" autocomplete="off" placeholder="±―">
+        <span class="unit">mm</span>
+      </div>
     </div>
-    <div class="note">δ = B − A を自動で②に反映します(±180°に正規化)。重力基準なので、部品を回さず<b>同じ姿勢のまま</b>2箇所を測るのがコツです。</div>
   </div>
 
-  <div class="tolrow">
+  <button class="instTgl" type="button" id="swOff">
+    <span>図面で A と B の穴をずらしている（千鳥など）</span>
+    <span class="sw"></span>
+  </button>
+  <div class="subBox" id="offBox">
+    <div class="inputs">
+      <div class="row">
+        <span class="badge t">φ</span>
+        <label for="fOff">狙いの角度（A → B）<small>時計回り＋・度分秒可</small></label>
+        <input id="fOff" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">°</span>
+      </div>
+    </div>
+    <div class="note">B の穴を A の穴から何度ずらすかを、図面から入れます（例: 8穴どうしの千鳥なら 22.5）。位相ズレは<b>この狙いとの差</b>で出します。</div>
+  </div>
+
+  <div class="tolrow" id="tolRow">
     <div class="mode" role="group" aria-label="公差の単位">
-      <button type="button" id="tAng" class="on">公差: 角度で</button>
-      <button type="button" id="tDist">公差: mmで</button>
+      <button type="button" id="swTolA" class="on">公差: 角度で</button>
+      <button type="button" id="swTolM">公差: mmで</button>
     </div>
     <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,110px) 34px;padding:8px 12px">
-      <label for="fTol" style="font-size:12px">許容 ±</label>
+      <label for="fTol" id="tolLab" style="font-size:12px">許容 ±</label>
       <input id="fTol" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
       <span class="unit" id="tolUnit">°</span>
     </div>
@@ -413,17 +425,42 @@
   <!-- 結果 -->
   <div class="dro">
     <div class="judge">
-      <span class="pos"><small id="mainK">円周方向ズレ(弧長)</small><span id="mainV">―</span></span>
+      <span class="pos"><small id="mainK">位相ズレ（評価する角度）</small><span id="mainV">―</span></span>
       <span class="res none" id="resTxt">値を入力してください</span>
     </div>
     <div class="dro-grid">
-      <div class="cellv" id="cDeg"><span class="k">位相角</span><span class="v" id="vDeg">―</span><span class="s" id="vDms">°</span></div>
-      <div class="cellv" id="cFold"><span class="k">等配折返し後</span><span class="v" id="vFold">―</span><span class="s" id="vFoldS">°</span></div>
-      <div class="cellv" id="cArc"><span class="k" id="kArc">弧長 s ／ 高さ差 Δh</span><span class="v" id="vArc">―</span><span class="s">mm</span></div>
-      <div class="cellv" id="cSens"><span class="k">感度(1°あたり)</span><span class="v" id="vSens">―</span><span class="s">mm/°</span></div>
+      <div class="cellv" id="cDeg"><span class="k">位相角 δ（A→B）</span><span class="v" id="vDeg">―</span><span class="s" id="vDms">°</span></div>
+      <div class="cellv" id="cFold"><span class="k">評価する角度</span><span class="v" id="vFold">―</span><span class="s" id="vFoldS">°</span></div>
+      <div class="cellv" id="cB"><span class="k" id="kB">B側</span><span class="v" id="vB">―</span><span class="s">弧長 s ／ 高さ差 Δh（mm）</span></div>
+      <div class="cellv" id="cA"><span class="k" id="kA">A側</span><span class="v" id="vA">―</span><span class="s">弧長 s ／ 高さ差 Δh（mm）</span></div>
+      <div class="cellv" id="cSens"><span class="k">感度（B側・1°あたり）</span><span class="v" id="vSens">―</span><span class="s">mm/°</span></div>
     </div>
     <div class="dro-foot">
-      <span class="statusTxt" id="statusTxt">PCDと位相角(またはズレ量)を入力してください</span>
+      <span class="statusTxt" id="statusTxt">PCD と測った値を入れてください</span>
+    </div>
+  </div>
+
+  <!-- 結果の図（軸の方向から見る） -->
+  <div class="msec" style="margin-top:14px">結果の図（軸の方向・A側から見る）</div>
+  <div class="sheet">
+    <div class="sheet-inner">
+      <svg viewBox="0 0 340 252" role="img" aria-label="A と B の PCD と、狙いの穴位置・実際の穴位置の関係図">
+        <defs>
+          <marker id="arRed" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 z" fill="#D63426"/>
+          </marker>
+        </defs>
+        <line x1="62" y1="128" x2="278" y2="128" stroke="#8FA2AF" stroke-width="1" stroke-dasharray="12 3 2 3"/>
+        <line x1="170" y1="20" x2="170" y2="236" stroke="#8FA2AF" stroke-width="1" stroke-dasharray="12 3 2 3"/>
+        <circle cx="170" cy="128" r="2.5" fill="#1F3341"/>
+        <text x="8" y="16" font-size="10" fill="#5B707E">＋は時計回り（A側から見て）</text>
+        <g id="dyn"></g>
+      </svg>
+      <div class="titleblock">
+        <div><b>品名</b> 位相ズレ</div>
+        <div><b>方式</b> <span id="tbMethod">θ=asin(差/PCD)</span></div>
+        <div>TOOL-17</div>
+      </div>
     </div>
   </div>
 
@@ -431,21 +468,32 @@
 
   <footer>
     このページは計算のみを行います。入力値の送信・保存は一切ありません(端末内で完結)。<br>
-    等配折返し: 例)8穴で46°の差 → 1穴(45°)+残差1°として評価します。
-  
+    等配折返し: 例)8穴で46°の差 → 1穴(45°)+残差1°として評価します。両側の穴数が違うときは、最小公倍数で1ピッチです。
+
     <div class="crnote">© 2026 まるちゃん ｜ 許諾なく転載・複製・再配布・改変することを禁じます。本ツールは著作権法により保護されています。</div>
   </footer>
 </div>
 
 <script>
+/* ═══ TOOL-17 位相ズレ（v178 で作り直し）═══
+   ムギさん：「PCD が1つしか入れられない。フランジは片側と片側で PCD が違う場合がある」
+             「測り方のモードが文字だけで分かりにくい。簡単な立体図で、こことここを測る、と見せてほしい」。
+   ・A 基準側・B 対象側に PCD と穴数を別々に持つ（B の空欄＝A と同じ）。
+   ・2穴の高さ差は<4点の高さ>（①②＝A の左右、③④＝B の左右）をそのまま入れる。
+     各側で θ = asin((左−右)/PCD) を出して δ = θB − θA。A を揃えなくてよく、引き算も符号も手でしない。
+     ①② が空欄なら A は揃えた（θA＝0）とみなす（v34 からの測り方もそのまま使える）。
+   ・傾斜計は「角度→許容mm」の中のスイッチから外し、測り方の3つ目にした（測った値→位相角で使う）。
+   ・符号はポータルの約束どおり 時計回り＋（A側から見て）。左が高い＝時計回り。
+   ・等配の折り返しは両側の穴数の最小公倍数で1ピッチ（6穴と8穴 → 15°）。
+   ・モードのボタンは id を sw で始める（📒 記録がモードも残し、呼び出しで再現する。v177 までは残らなかった）。
+   ・立体図は斜投影（面は真円のまま、奥行きを右上へ）。A＝紺・B＝赤。番号は入力欄の番号と同じ。 */
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var NS='http://www.w3.org/2000/svg';
-  var mode='dist';       // dist: 実測mm→角度(既定) / ang: 角度→許容mm
-  var meas='arc';        // arc: 穴1つの円周ズレ / dh: 向かい合う2穴の高さ差
+  var mode='dist';       // dist: 測った値→位相角(既定) / ang: 角度公差→許容mm
+  var meas='dh';         // dh: 2穴の高さ差 / inc: 傾斜計 / arc: 円周ズレ
   var tolMode='ang';
-  var incOn=false;
-  var lastCopy=null;
+  var offOn=false;
+  var INK='#1F3341', RED='#D63426';
 
   function zen(v){
     return String(v).replace(/[０-９．−]/g,function(c){
@@ -483,218 +531,404 @@
     if(a<=-180)a+=360;
     return a;
   }
-  function el(name,attrs){
-    var e=document.createElementNS(NS,name);
-    for(var k in attrs)e.setAttribute(k,attrs[k]);
-    return e;
+  function gcd(a,b){ var t; a=Math.abs(a); b=Math.abs(b); while(b){ t=a%b; a=b; b=t; } return a; }
+  function lcm(a,b){ return a/gcd(a,b)*b; }
+  /* 符号つきの数字。丸めて 0 になるときは符号を付けない（「-0.000」を出さない） */
+  function sg(v,d){
+    var s=Math.abs(v).toFixed(d);
+    if(/^0\.?0*$/.test(s)) return s;
+    return (v<0?'-':'+')+s;
+  }
+  function fm(v){ return (v>0)? String(Math.round(v*1000)/1000) : '―'; }
+  /* 穴数の欄：空欄は -1、穴数として使えない値は 0、使える値はその数 */
+  function nOf(id){
+    var t=String($(id).value==null?'':$(id).value).replace(/^\s+|\s+$/g,'');
+    if(t==='') return -1;
+    var n=num(t);
+    return (!isNaN(n)&&n>=2&&n<=720&&n===Math.floor(n))? n : 0;
   }
 
-  function draw(devDeg,n){
-    var dyn=$('dyn');
-    while(dyn.firstChild)dyn.removeChild(dyn.firstChild);
-    if(devDeg==null)return;
-    var CX=170,CY=132,R=86;
+  /* ── SVG を文字で組む小道具 ── */
+  function r1(v){ return Math.round(v*10)/10; }
+  function sC(c,r,a){ return '<circle cx="'+r1(c[0])+'" cy="'+r1(c[1])+'" r="'+r1(r)+'" '+a+'/>'; }
+  function sL(p,q,a){ return '<line x1="'+r1(p[0])+'" y1="'+r1(p[1])+'" x2="'+r1(q[0])+'" y2="'+r1(q[1])+'" '+a+'/>'; }
+  function sP(ps,a){ var t=[],i; for(i=0;i<ps.length;i++) t.push(r1(ps[i][0])+','+r1(ps[i][1])); return '<polygon points="'+t.join(' ')+'" '+a+'/>'; }
+  function sT(p,s,a){ return '<text x="'+r1(p[0])+'" y="'+r1(p[1])+'" '+a+'>'+s+'</text>'; }
+  function angDist(a,b){ var d=((a-b)%360+360)%360; return d>180? 360-d : d; }
+  function nearIdx(list,a){
+    var bi=0, bd=999, j, d;
+    for(j=0;j<list.length;j++){ d=angDist(list[j],a); if(d<bd-1e-9){ bd=d; bi=j; } }
+    return bi;
+  }
 
-    // 等配のゴースト穴
-    if(n>=2){
-      for(var i=1;i<n;i++){
-        var a=(90+i*360/n)*Math.PI/180;
-        dyn.appendChild(el('circle',{cx:(CX+R*Math.cos(a)).toFixed(1),cy:(CY-R*Math.sin(a)).toFixed(1),r:5,fill:'#F2F4F5',stroke:'#C9D3DA','stroke-width':1.2}));
-      }
+  /* ═══ 立体図（斜投影）═══
+     軸を奥行き方向に置き、A（手前）と B（奥）のフランジの面を真円のまま描く。奥行きは右上へ。
+     o.kind: dh / inc / arc、o.pa・o.pb: PCD（無ければ 100）、o.na・o.nb: 穴数、o.off: 狙いの角度、
+     o.icon: 測り方のカード用（線を太く、番号と文字を省く）。 */
+  var KX=0.5, KY=-0.36;
+  function fig3d(o){
+    var icon=!!o.icon, W=icon? 2.6 : 1;
+    var pa=(o.pa>0)? o.pa : 100, pb=(o.pb>0)? o.pb : pa, mx=Math.max(pa,pb);
+    var K=58/1.32, ra=K*pa/mx, rb=K*pb/mx, mn=0.45*K;
+    if(ra<mn) ra=mn;
+    if(rb<mn) rb=mn;
+    var Ra=ra*1.32, Rb=rb*1.32, rs=Math.min(ra,rb)*0.32, T=14, L=200, PL=18;
+    var na=(o.na>=2)? Math.min(o.na,36) : 6, nb=(o.nb>=2)? Math.min(o.nb,36) : na;
+    var kind=o.kind, off=o.off||0, st=(kind==='arc')? 0 : 90;
+    var hra=Math.max(2.6,ra*0.12), hrb=Math.max(2.6,rb*0.12);
+    var gy=-(Math.max(Ra,Rb)+6), h=[], i;
+    function P(x,y,z){ return [92+x+z*KX, 142-y+z*KY]; }
+    function F(r,ang,z){ var t=ang*Math.PI/180; return P(r*Math.sin(t), r*Math.cos(t), z); }
+    /* 円柱：手前の面 z0・奥の面 z1。奥の円 → 側面の帯 → 手前の円 の順に描く */
+    function cyl(cx,cy,z0,z1,R,side,face,stroke,sw){
+      var f=P(cx,cy,z0), b=P(cx,cy,z1), vx=b[0]-f[0], vy=b[1]-f[1], m=Math.sqrt(vx*vx+vy*vy)||1, nx=-vy/m*R, ny=vx/m*R;
+      var a='stroke="'+stroke+'" stroke-width="'+sw+'"';
+      return sC(b,R,'fill="'+side+'" '+a)
+        +sP([[f[0]+nx,f[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[f[0]-nx,f[1]-ny]],'fill="'+side+'"')
+        +sL([f[0]+nx,f[1]+ny],[b[0]+nx,b[1]+ny],a)+sL([f[0]-nx,f[1]-ny],[b[0]-nx,b[1]-ny],a)
+        +sC(f,R,'fill="'+face+'" '+a);
     }
-
-    // 誇張表示
-    var pd=devDeg, exag=false;
-    if(devDeg!==0&&Math.abs(devDeg)<10){pd=(devDeg>0?1:-1)*14;exag=true}
-    if(Math.abs(pd)>60)pd=(pd>0?1:-1)*60;
-
-    var a0=90*Math.PI/180;
-    var a1=(90+pd)*Math.PI/180;
-    var P0={x:CX+R*Math.cos(a0),y:CY-R*Math.sin(a0)};
-    var P1={x:CX+R*Math.cos(a1),y:CY-R*Math.sin(a1)};
-
-    // 半径線
-    dyn.appendChild(el('line',{x1:CX,y1:CY,x2:P0.x.toFixed(1),y2:P0.y.toFixed(1),stroke:'#B8C4CC','stroke-width':1}));
-    dyn.appendChild(el('line',{x1:CX,y1:CY,x2:P1.x.toFixed(1),y2:P1.y.toFixed(1),stroke:'#B8C4CC','stroke-width':1}));
-
-    // 円周方向ズレ(赤い弧)
-    if(devDeg!==0){
-      var large=0, sweep=(pd>0)?0:1;
-      dyn.appendChild(el('path',{d:'M '+P0.x.toFixed(1)+' '+P0.y.toFixed(1)+' A '+R+' '+R+' 0 '+large+' '+sweep+' '+P1.x.toFixed(1)+' '+P1.y.toFixed(1),
-        fill:'none',stroke:'#D63426','stroke-width':2.2,'marker-end':'url(#arRed)'}));
+    function vblock(z){
+      var w=rs*1.7, ty=-rs*0.55, vw=rs*0.95, vd=rs*0.7, D=18, a='stroke="#8FA2AF" stroke-width="'+W+'"';
+      return sP([P(w,gy,z),P(w,gy,z+D),P(w,ty,z+D),P(w,ty,z)],'fill="#C9D3DA" '+a)
+        +sP([P(vw,ty,z),P(w,ty,z),P(w,ty,z+D),P(vw,ty,z+D)],'fill="#D5DDE2" '+a)
+        +sP([P(-w,ty,z),P(-vw,ty,z),P(-vw,ty,z+D),P(-w,ty,z+D)],'fill="#D5DDE2" '+a)
+        +sP([P(-vw,ty,z),P(0,ty-vd,z),P(0,ty-vd,z+D),P(-vw,ty,z+D)],'fill="#B9C5CD" '+a)
+        +sP([P(-w,gy,z),P(w,gy,z),P(w,ty,z),P(vw,ty,z),P(0,ty-vd,z),P(-vw,ty,z),P(-w,ty,z)],'fill="#E3E9EC" '+a);
     }
-
-    // 正規位置と実際位置
-    dyn.appendChild(el('circle',{cx:P0.x.toFixed(1),cy:P0.y.toFixed(1),r:9,fill:'#fff',stroke:'#1F3341','stroke-width':1.8}));
-    dyn.appendChild(el('circle',{cx:P1.x.toFixed(1),cy:P1.y.toFixed(1),r:9,fill:'none',stroke:'#D63426','stroke-width':2,'stroke-dasharray':devDeg===0?'':'0'}));
-    var t0=el('text',{x:(P0.x-14).toFixed(1),y:(P0.y-12).toFixed(1),'font-size':10,fill:'#1F3341','text-anchor':'end',stroke:'#fff','stroke-width':3,'paint-order':'stroke'});
-    t0.textContent='正規';dyn.appendChild(t0);
-    var t1=el('text',{x:(P1.x+(pd>=0?-2:14)).toFixed(1),y:(P1.y-13).toFixed(1),'font-size':10,'font-weight':700,fill:'#D63426','text-anchor':(pd>=0?'end':'start'),stroke:'#fff','stroke-width':3,'paint-order':'stroke'});
-    t1.textContent='実際';dyn.appendChild(t1);
-
-    if(exag){
-      var te=el('text',{x:170,y:246,'font-size':10,fill:'#5B707E','text-anchor':'middle'});
-      te.textContent='※角度が小さいため図は誇張しています';
-      dyn.appendChild(te);
+    /* ピン：穴から手前へ PL だけ出す。頂点（ハイトゲージを当てる所）は長さの真ん中の上 */
+    function pin(r,ang,zf,hr,col){
+      var t=ang*Math.PI/180, x=r*Math.sin(t), y=r*Math.cos(t), pr=hr*0.82;
+      return { svg: cyl(x,y,zf-PL,zf,pr,'#AEBBC4','#DCE3E8',col,W*0.9), top: P(x,y+pr,zf-PL/2) };
     }
+    /* 番号の印（カードでは小さな▼だけ） */
+    function mark(p,n,col){
+      if(icon) return sP([[p[0]-6,p[1]-13],[p[0]+6,p[1]-13],[p[0],p[1]-3]],'fill="'+col+'"');
+      var c=[p[0],p[1]-18];
+      return sL([p[0],p[1]-10],p,'stroke="'+col+'" stroke-width="1.2"')
+        +sC(c,8,'fill="'+col+'" stroke="#fff" stroke-width="1.5"')
+        +sT([c[0],c[1]+3.6],String(n),'font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle"');
+    }
+    /* 傾斜計：2本のピンに渡した棒と、その上の角度計 */
+    function bar(p,q,col){
+      var m=[(p[0]+q[0])/2,(p[1]+q[1])/2-2], bw=icon? 40 : 28, bh=icon? 18 : 12;
+      return { svg: sL([p[0],p[1]-1.5],[q[0],q[1]-1.5],'stroke="#5B707E" stroke-width="'+(W*3)+'" stroke-linecap="round"')
+        +'<rect x="'+r1(m[0]-bw/2)+'" y="'+r1(m[1]-bh)+'" width="'+bw+'" height="'+bh+'" rx="2.5" fill="'+col+'"/>'
+        +(icon? '' : sT([m[0],m[1]-3.2],'角度計','font-size="7.5" font-weight="700" fill="#fff" text-anchor="middle"')),
+        top:[m[0],m[1]-bh] };
+    }
+    var ha=[], hb=[];
+    for(i=0;i<na;i++) ha.push(st+i*360/na);
+    for(i=0;i<nb;i++) hb.push(st+off+i*360/nb);
+    var aL=nearIdx(ha,270), aR=nearIdx(ha,90), bL=nearIdx(hb,270+off), bR=nearIdx(hb,90+off);
+    var aTop=nearIdx(ha,0), bTop=nearIdx(hb,off), EX=22;   /* 円周ズレは誇張して描く（小さいと弧が見えない） */
+
+    /* 定盤 */
+    h.push(sP([P(-78,gy,-26),P(78,gy,-26),P(78,gy,L+46),P(-78,gy,L+46)],'fill="#E6ECEF" stroke="#8FA2AF" stroke-width="'+W+'"'));
+    h.push(sP([P(-78,gy,-26),P(78,gy,-26),P(78,gy-6,-26),P(-78,gy-6,-26)],'fill="#C9D3DA" stroke="#8FA2AF" stroke-width="'+W+'"'));
+    h.push(sP([P(78,gy,-26),P(78,gy,L+46),P(78,gy-6,L+46),P(78,gy-6,-26)],'fill="#B9C5CD" stroke="#8FA2AF" stroke-width="'+W+'"'));
+    /* B フランジ（奥）と穴 */
+    h.push(cyl(0,0,L,L+T,Rb,'#E9CCC7','#FBF1EF',RED,W*1.1));
+    for(i=0;i<nb;i++){
+      if(kind==='arc'&&i===bTop) continue;
+      h.push(sC(F(rb,hb[i],L),hrb,'fill="#6E808C" stroke="'+RED+'" stroke-width="'+(W*0.8)+'"'));
+    }
+    var pBL=null, pBR=null, pAL=null, pAR=null;
+    if(kind!=='arc'){
+      pBL=pin(rb,hb[bL],L,hrb,RED); pBR=pin(rb,hb[bR],L,hrb,RED);
+      h.push(pBL.svg+pBR.svg);
+    }
+    if(!icon){ h.push(vblock(L-62)); h.push(vblock(40)); }
+    /* 軸 */
+    h.push(cyl(0,0,T,L,rs,'#C9D3DA','#E3E9EC','#8FA2AF',W));
+    /* A フランジ（手前）と穴 */
+    h.push(cyl(0,0,0,T,Ra,'#C3CED5','#F4F7F8',INK,W*1.1));
+    for(i=0;i<na;i++){
+      h.push(sC(F(ra,ha[i],0),hra,'fill="#6E808C" stroke="'+INK+'" stroke-width="'+(W*((kind==='arc'&&i===aTop)? 2 : 0.8))+'"'));
+    }
+    if(kind!=='arc'){
+      pAL=pin(ra,ha[aL],0,hra,INK); pAR=pin(ra,ha[aR],0,hra,INK);
+      h.push(pAL.svg+pAR.svg);
+    }
+    /* 測る所（いちばん上に重ねる） */
+    if(kind==='dh'){
+      h.push(sL(pAL.top,pAR.top,'stroke="'+INK+'" stroke-width="'+W+'" stroke-dasharray="3 2"'));
+      h.push(sL(pBL.top,pBR.top,'stroke="'+RED+'" stroke-width="'+W+'" stroke-dasharray="3 2"'));
+      h.push(mark(pAL.top,1,INK)+mark(pAR.top,2,INK)+mark(pBL.top,3,RED)+mark(pBR.top,4,RED));
+    }else if(kind==='inc'){
+      var bA=bar(pAL.top,pAR.top,INK), bB=bar(pBL.top,pBR.top,RED);
+      h.push(bB.svg+bA.svg);
+      h.push(mark(bA.top,1,INK)+mark(bB.top,2,RED));
+    }else{
+      var g0=F(rb,hb[bTop],L), g1=F(rb,hb[bTop]+EX,L), a0=F(ra,ha[aTop],0);
+      h.push(sL(a0,g0,'stroke="#5B707E" stroke-width="'+W+'" stroke-dasharray="4 3"'));
+      h.push(sC(g0,hrb+1,'fill="#fff" stroke="#8FA2AF" stroke-width="'+W+'" stroke-dasharray="2 2"'));
+      h.push('<path d="M'+r1(g0[0])+','+r1(g0[1])+' A'+r1(rb)+','+r1(rb)+' 0 0 1 '+r1(g1[0])+','+r1(g1[1])+'" fill="none" stroke="'+RED+'" stroke-width="'+(W*2)+'"/>');
+      h.push(sC(g1,hrb+0.5,'fill="'+RED+'" stroke="#fff" stroke-width="'+W+'"'));
+      h.push(mark(a0,1,INK)+mark(g1,2,RED));
+      if(!icon) h.push(sT([(g0[0]+g1[0])/2,Math.max(g0[1],g1[1])+15],'s','font-size="12" font-style="italic" font-weight="700" fill="'+RED+'" text-anchor="middle"'));
+    }
+    if(!icon){
+      h.push(sT([8,16],'A 基準側（手前）','font-size="10.5" font-weight="700" fill="'+INK+'"'));
+      h.push(sT([8,30],'PCD'+fm(o.pa)+(o.na>=2? '・'+o.na+'穴' : ''),'font-size="10" fill="'+INK+'"'));
+      h.push(sT([334,152],'B 対象側（奥）','font-size="10.5" font-weight="700" fill="'+RED+'" text-anchor="end"'));
+      h.push(sT([334,166],'PCD'+fm(o.pb>0? o.pb : o.pa)+(o.nb>=2? '・'+o.nb+'穴' : ''),'font-size="10" fill="'+RED+'" text-anchor="end"'));
+      h.push(sT(P(-74,gy,-10),'定盤','font-size="9" fill="#5B707E"'));
+    }
+    return h.join('');
+  }
+
+  /* ═══ 結果の図（軸の方向から、A側から見る）═══
+     A の基準の穴を真上に置き、B の狙いの位置（狙いの角度 φ）と実際の位置を重ねる。時計回りが＋。 */
+  function drawEnd(o){
+    var g=$('dyn');
+    if(!o){ g.innerHTML=''; return; }
+    var CX=170, CY=128, RM=88, i;
+    var pa=(o.pa>0)? o.pa : o.pb, pb=(o.pb>0)? o.pb : pa;
+    if(!(pa>0)){ pa=100; pb=100; }
+    var mx=Math.max(pa,pb), ra=RM*pa/mx, rb=RM*pb/mx, mn=0.45*RM;
+    if(ra<mn) ra=mn;
+    if(rb<mn) rb=mn;
+    function Q(r,a){ var t=a*Math.PI/180; return [CX+r*Math.sin(t), CY-r*Math.cos(t)]; }
+    var same=Math.abs(pa-pb)<1e-9, s='';
+    var lab='stroke="#fff" stroke-width="3" paint-order="stroke"';
+    s+=sC([CX,CY],ra,'fill="none" stroke="'+INK+'" stroke-width="1" stroke-dasharray="12 3 2 3"');
+    if(!same) s+=sC([CX,CY],rb,'fill="none" stroke="'+RED+'" stroke-width="1" stroke-dasharray="12 3 2 3"');
+    var e=o.e, pd=e, ex=false;
+    if(e!==0&&Math.abs(e)<10){ pd=(e>0?1:-1)*14; ex=true; }
+    if(Math.abs(pd)>60) pd=(pd>0?1:-1)*60;
+    var na=(o.na>=2)? Math.min(o.na,36) : 1, nb=(o.nb>=2)? Math.min(o.nb,36) : 1, off=o.off||0;
+    for(i=1;i<na;i++) s+=sC(Q(ra,i*360/na),4,'fill="#fff" stroke="'+INK+'" stroke-width="1"');
+    for(i=1;i<nb;i++) s+=sC(Q(rb,off+i*360/nb),5,'fill="none" stroke="'+RED+'" stroke-width="0.9" stroke-dasharray="2 1.5"');
+    var A0=Q(ra,0), B0=Q(rb,off), B1=Q(rb,off+pd);
+    s+=sL([CX,CY],A0,'stroke="#B8C4CC" stroke-width="1"')+sL([CX,CY],B1,'stroke="#E9B4AE" stroke-width="1"');
+    if(pd!==0){
+      s+='<path d="M'+r1(B0[0])+','+r1(B0[1])+' A'+r1(rb)+','+r1(rb)+' 0 0 '+(pd>0?1:0)+' '+r1(B1[0])+','+r1(B1[1])+'" fill="none" stroke="'+RED+'" stroke-width="2.2" marker-end="url(#arRed)"/>';
+    }
+    s+=sC(B0,11,'fill="none" stroke="#8FA2AF" stroke-width="1.2" stroke-dasharray="3 2"');
+    s+=sC(A0,7,'fill="#fff" stroke="'+INK+'" stroke-width="2"');
+    s+=sC(B1,9,'fill="none" stroke="'+RED+'" stroke-width="2.2"');
+    /* 文字は重ならない側へ：B 実際はズレの向き、A 基準と B 狙いはその反対側。
+       PCD が違うときは A の穴が B の狙いの内側に来るので、A 基準は穴の下に出す。 */
+    var right=(pd>=0), an=right? 'end' : 'start', bn=right? 'start' : 'end';
+    s+=sT([B1[0]+(right? 13 : -13),B1[1]-12],'B 実際','font-size="10" font-weight="700" fill="'+RED+'" text-anchor="'+bn+'" '+lab);
+    if(same){
+      s+=sT([A0[0]+(right? -13 : 13),A0[1]-12],'A 基準','font-size="10" font-weight="700" fill="'+INK+'" text-anchor="'+an+'" '+lab);
+      if(off!==0) s+=sT([B0[0],B0[1]+24],'B 狙い','font-size="9.5" fill="#5B707E" text-anchor="middle" '+lab);
+    }else{
+      s+=sT([A0[0]+(right? -11 : 11),A0[1]+20],'A 基準','font-size="10" font-weight="700" fill="'+INK+'" text-anchor="'+an+'" '+lab);
+      s+=sT([B0[0]+(right? -14 : 14),B0[1]-8],'B 狙い','font-size="9.5" fill="#5B707E" text-anchor="'+an+'" '+lab);
+    }
+    var la=Q(ra+12,225), lb=Q(rb+12,135);
+    if(same) s+=sT(la,'A・B PCD'+fm(pa),'font-size="9.5" fill="'+INK+'" text-anchor="end" '+lab);
+    else{
+      s+=sT(la,'A PCD'+fm(pa),'font-size="9.5" fill="'+INK+'" text-anchor="end" '+lab);
+      s+=sT(lb,'B PCD'+fm(pb),'font-size="9.5" fill="'+RED+'" text-anchor="start" '+lab);
+    }
+    if(ex) s+=sT([170,247],'※角度が小さいため図は誇張しています','font-size="10" fill="#5B707E" text-anchor="middle"');
+    g.innerHTML=s;
+  }
+
+  var STEPS={
+    dh:['部品を定盤（Vブロック）に寝かせ、A側の<b>左右の2穴</b>と B側の<b>左右の2穴</b>に、それぞれ同じピンを差す。',
+        'ハイトゲージで <b>①②③④</b> のピンの頂点の高さを読み、下の同じ番号の欄に入れる（途中で部品を動かさない）。',
+        'A側を同じ高さに揃えてから測ったなら、①②は空欄でかまいません。ダイヤルゲージで差だけ読むなら、④を 0、③に差を入れます。'],
+    inc:['A側の<b>左右の2穴</b>にピンを差し、ピンに棒を渡して <b>①</b> に角度計を置いて読む。',
+        '部品を動かさずに、B側も同じように <b>②</b> で読む（角度計は A と同じ向きに置く）。',
+        '位相角は ② − ① で出します。'],
+    arc:['A側の穴 <b>①</b> を基準にする（三次元測定機・投影機などで位置を出す）。',
+        'B側の穴 <b>②</b> が、狙いの位置から <b>B の PCD 上</b>で円周方向にどれだけずれたか（s）を読む。時計回りが＋。']
+  };
+  var NAMES={dh:'2穴の高さ差',inc:'傾斜計',arc:'円周ズレ'};
+
+  function drawFig(pa,pb,na,nb,off){
+    $('fig').innerHTML=fig3d({kind:meas,pa:pa,pb:pb,na:na,nb:nb,off:off});
+    $('fig').setAttribute('aria-label','測る所の立体図：'+NAMES[meas]);
+    $('figTitle').textContent='ここを測る ── '+NAMES[meas];
+    var st=STEPS[meas].slice(0), h='', i;
+    if(mode==='ang') st.push('「角度公差 → 許容mm」では、この測り方で読むときの<b>限界の mm</b> を出します。');
+    for(i=0;i<st.length;i++) h+='<li>'+st[i]+'</li>';
+    $('figSteps').innerHTML=h;
   }
 
   function recalc(){
-    var pcd=num($('fPcd').value);
-    var n=num($('fN').value);
-    var rangeErr=false;
-    var nOk=(!isNaN(n)&&n>=2&&n===Math.floor(n));
-    lastCopy=null;
+    var pa=num($('fPcd').value), pbIn=num($('fPcdB').value);
+    var paOk=pa>0, pb=(pbIn>0)? pbIn : pa, pbOk=pb>0;
+    var na=nOf('fN'), nbR=nOf('fNB'), nb=(nbR===-1)? na : nbR;
+    var nA=(na>0)? na : 0, nB=(nb>0)? nb : 0;
+    var off=0, ov, err='', deg=NaN, aBlank=false;
+    if(offOn&&mode==='dist'){ ov=parseAngle($('fOff').value); if(!isNaN(ov)) off=wrap180(ov); }
 
-    // δ の決定
-    var deg=NaN;
-    if(incOn){
-      var A=parseAngle($('fA').value), B=parseAngle($('fB').value);
-      if(!isNaN(A)&&!isNaN(B)){
-        deg=wrap180(B-A);
-        $('fDeg').value=deg.toFixed(4).replace(/\.?0+$/,'');
-      }
-    }
+    /* δ（測った角度差 A→B、時計回り＋）を出す */
     if(mode==='ang'){
-      if(isNaN(deg))deg=parseAngle($('fDeg').value);
-      if(!isNaN(deg))deg=wrap180(deg);
+      deg=parseAngle($('fDeg').value);
+      if(!isNaN(deg)) deg=wrap180(deg);
+    }else if(meas==='dh'){
+      var h1=num($('fH1').value), h2=num($('fH2').value), h3=num($('fH3').value), h4=num($('fH4').value);
+      aBlank=isNaN(h1)&&isNaN(h2);
+      if(isNaN(h1)!==isNaN(h2)) err='①と②は両方入れるか、両方とも空欄にしてください（空欄＝A側を同じ高さに揃えた）';
+      else if(!isNaN(h3)&&!isNaN(h4)&&pbOk){
+        var dB=h3-h4, dA=aBlank? 0 : h1-h2;
+        if(!aBlank&&!paOk) err='①②を使うときは A の PCD も入れてください';
+        else if(Math.abs(dB)>pb) err='③と④の差が B の PCD（'+fm(pb)+'）を超えています。入力を確かめてください';
+        else if(!aBlank&&Math.abs(dA)>pa) err='①と②の差が A の PCD（'+fm(pa)+'）を超えています。入力を確かめてください';
+        else deg=(Math.asin(dB/pb)-(aBlank? 0 : Math.asin(dA/pa)))*180/Math.PI;
+      }
+    }else if(meas==='inc'){
+      var vA=parseAngle($('fA').value), vB=parseAngle($('fB').value);
+      if(!isNaN(vA)&&!isNaN(vB)) deg=wrap180(vB-vA);
     }else{
       var s=num($('fS').value);
-      if(!isNaN(s)&&pcd>0){
-        if(meas==='dh'){
-          if(Math.abs(s)<=pcd){deg=Math.asin(s/pcd)*180/Math.PI}
-          else{rangeErr=true}
-        }else{
-          deg=s/(pcd/2)*180/Math.PI;
-        }
-      }
+      if(!isNaN(s)&&pbOk) deg=wrap180(s/(pb/2)*180/Math.PI+off);
     }
 
-    var r=pcd>0?pcd/2:NaN;
-    var have=!isNaN(deg)&&r>0;
-
-    // 等配折返し
-    var fold=deg, k=0;
-    if(have&&nOk){
-      var pitch=360/n;
-      k=Math.round(deg/pitch);
-      fold=deg-k*pitch;
+    /* 等配の折り返し：両側の穴数の最小公倍数で1ピッチ */
+    var P=0;
+    if(nA&&nB) P=360/lcm(nA,nB);
+    else if(nA) P=360/nA;
+    else if(nB) P=360/nB;
+    var have=!isNaN(deg), e=NaN, k=0;
+    if(have){
+      if(mode==='ang') e=deg;
+      else{ e=wrap180(deg-off); if(P>0){ k=Math.round(e/P); e=e-k*P; } }
     }
+
+    drawFig(pa,pb,nA,nB,(offOn&&mode==='dist')? off : 0);
+    var odd=[];
+    if(meas!=='arc'){
+      if(nA%2===1) odd.push('A '+nA+'穴');
+      if(nB%2===1&&!(nB===nA&&nbR===-1)) odd.push('B '+nB+'穴');
+    }
+    $('figWarn').style.display=odd.length? '' : 'none';
+    $('figWarn').textContent=odd.length? ('穴数が奇数（'+odd.join('・')+'）なので、ちょうど向かい合う2穴がありません。この測り方は使えないため、円周ズレで測ってください。') : '';
+    $('tbMethod').textContent=(mode==='ang')? ((meas==='arc')? 's=r×δ' : 'Δh=PCD×sinδ') : ((meas==='dh')? 'θ=asin(差/PCD)' : (meas==='inc')? 'δ=②−①' : 'δ=s÷r');
 
     if(!have){
       $('mainV').textContent='―';
-      ['vDeg','vFold','vArc','vSens'].forEach(function(id){$(id).textContent='―'});
+      ['vDeg','vFold','vB','vA','vSens'].forEach(function(id){$(id).textContent='―'});
       $('vDms').textContent='°';$('vFoldS').textContent='°';
       $('resTxt').textContent='値を入力してください';
       $('resTxt').className='res none';
-      $('statusTxt').textContent=rangeErr?('高さ差が PCD('+pcd+'mm)を超えています。入力を確認してください'):((mode==='ang')?'PCDと位相角を入力してください':'PCDと実測mmを入力してください');
-      $('statusTxt').className='statusTxt';
-      draw(null);
+      $('statusTxt').textContent=err? err : ((mode==='ang')? 'PCD と角度を入れてください' : 'PCD と、図の番号の値を入れてください');
+      $('statusTxt').className='statusTxt'+(err? ' err' : '');
+      $('cA').style.display=(paOk&&pbOk&&Math.abs(pa-pb)>1e-9)? '' : 'none';
+      drawEnd(null);
       return;
     }
 
-    var evalDeg=nOk?fold:deg;
-    var rad=evalDeg*Math.PI/180;
-    var arc=r*rad;
-    var chord=2*r*Math.sin(rad/2);
-    var dh=pcd*Math.sin(rad);
-    var outMm=(meas==='dh')?dh:arc;
-    var mmName=(meas==='dh')?'2穴の高さ差 Δh':'円周方向ズレ(弧長)';
-    var sens=(meas==='dh')?(pcd*Math.cos(rad)*Math.PI/180):(r*Math.PI/180);
+    var rad=e*Math.PI/180;
+    var sB=pbOk? pb/2*rad : NaN, hB=pbOk? pb*Math.sin(rad) : NaN, sA=paOk? pa/2*rad : NaN, hA=paOk? pa*Math.sin(rad) : NaN;
+    var outMm=(meas==='arc')? sB : hB;
+    var mmName=(meas==='arc')? 'B側の円周ズレ s' : 'B側の2穴の高さ差 Δh';
+    var sens=pbOk? ((meas==='arc')? pb/2*Math.PI/180 : pb*Math.cos(rad)*Math.PI/180) : NaN;
 
-    $('mainK').textContent=(mode==='ang')?mmName:'位相角(評価値)';
-    $('mainV').textContent=(mode==='ang')?((outMm>=0?'+':'')+outMm.toFixed(3)+' mm'):((evalDeg>=0?'+':'')+evalDeg.toFixed(4)+'°');
-
-    $('vDeg').textContent=(deg>=0?'+':'')+deg.toFixed(4);
-    $('vDms').textContent=dmsStr(deg);
-    if(nOk){
-      $('vFold').textContent=(fold>=0?'+':'')+fold.toFixed(4);
-      $('vFoldS').textContent=(k!==0?(k>0?'+':'')+k+'穴ぶん回転 + 残差':'°');
+    if(mode==='ang'){
+      if(meas==='inc'){ $('mainK').textContent='角度計の読みの差（② − ①）'; $('mainV').textContent=sg(e,4)+'°'; }
+      else{ $('mainK').textContent=mmName; $('mainV').textContent=isNaN(outMm)? '―' : sg(outMm,3)+' mm'; }
     }else{
-      $('vFold').textContent='―';
-      $('vFoldS').textContent='(穴数n未入力)';
+      $('mainK').textContent='位相ズレ（評価する角度）';
+      $('mainV').textContent=sg(e,4)+'°';
     }
-    $('vArc').textContent=(arc>=0?'+':'')+arc.toFixed(3)+' / '+(dh>=0?'+':'')+dh.toFixed(3);
-    $('vSens').textContent=sens.toFixed(3);
+    $('vDeg').textContent=sg(deg,4);
+    $('vDms').textContent=dmsStr(deg);
+    var fs=[];
+    if(off!==0) fs.push('狙い '+sg(off,2)+'° との差');
+    if(P>0) fs.push(k!==0? ((k>0?'+':'')+k+'ピッチ（'+(Math.round(P*1000)/1000)+'°）ぶん回転 + 残差') : '1ピッチ '+(Math.round(P*1000)/1000)+'° に折り返し済み');
+    else fs.push('(穴数n未入力)');
+    $('vFold').textContent=sg(e,4);
+    $('vFoldS').textContent=fs.join('・');
+    $('kB').textContent='B側（PCD'+fm(pb)+'）';
+    $('vB').textContent=pbOk? (sg(sB,3)+' / '+sg(hB,3)) : '―';
+    $('kA').textContent='A側（PCD'+fm(pa)+'）';
+    $('vA').textContent=paOk? (sg(sA,3)+' / '+sg(hA,3)) : '―';
+    $('cA').style.display=(paOk&&pbOk&&Math.abs(pa-pb)>1e-9)? '' : 'none';
+    $('vSens').textContent=isNaN(sens)? '―' : sens.toFixed(3);
 
-    // 判定
-    var tol=num($('fTol').value);
-    var res=$('resTxt');
-    if(tol>0){
-      var val=(tolMode==='ang')?Math.abs(evalDeg):Math.abs(outMm);
-      var ok=val<=tol+1e-12;
-      res.textContent=ok?'合格':'不合格';
-      res.className='res '+(ok?'ok':'ng');
+    /* 判定（測った値 → 位相角 のときだけ） */
+    var tol=num($('fTol').value), res=$('resTxt');
+    if(mode==='dist'&&tol>0){
+      var val=(tolMode==='ang')? Math.abs(e) : Math.abs(outMm);
+      if(isNaN(val)){ res.textContent='PCD を入れると判定'; res.className='res none'; }
+      else{ var ok=val<=tol+1e-12; res.textContent=ok?'合格':'不合格'; res.className='res '+(ok?'ok':'ng'); }
     }else{
-      res.textContent='許容を入れると判定';
+      res.textContent=(mode==='ang')? '換算のみ' : '許容を入れると判定';
       res.className='res none';
     }
 
-    var st=(meas==='dh')?'高さ差 Δh = PCD × sin(位相角)。円周ズレの約2倍で効きます(÷2は自動)':'弧長 = 半径 × 角度(rad)。小さい角度では弧長≒弦長です';
-    if(nOk&&k!==0)st='等配'+n+'穴: '+(k>0?'+':'')+k+'穴ぶんの回転を除いた残差で評価しています';
-    $('statusTxt').textContent=st;
+    var stt;
+    if(mode==='ang') stt='Δh = PCD × sin δ、弧長 s = r × δ。A・B それぞれの PCD で出しています';
+    else if(meas==='dh') stt='各側で 傾き = asin((左−右) ÷ PCD)、位相角 = B の傾き − A の傾き'+(aBlank? '（①②が空欄なので A は揃えた＝0° として計算）' : '');
+    else if(meas==='inc') stt='位相角 = ② − ①（同じ向きに置いた角度計の読みの差）';
+    else stt='位相角 = s ÷ (B の PCD ÷ 2)。s は狙いの位置からのズレ';
+    if(mode==='dist'&&P>0&&k!==0) stt='等配: '+(k>0?'+':'')+k+'ピッチぶんの回転を除いた残差で評価しています。'+stt;
+    $('statusTxt').textContent=stt;
     $('statusTxt').className='statusTxt';
 
-    lastCopy='[位相ズレ] δ='+(deg>=0?'+':'')+deg.toFixed(4)+'°('+dmsStr(deg)+')'+
-      (nOk?' 折返し後='+(fold>=0?'+':'')+fold.toFixed(4)+'°('+(k>0?'+':'')+k+'穴)':'')+
-      ' 弧長='+(arc>=0?'+':'')+arc.toFixed(3)+'mm 弦='+(chord>=0?'+':'')+chord.toFixed(3)+'mm 2穴高さ差='+(dh>=0?'+':'')+dh.toFixed(3)+'mm @PCD'+pcd;
-
-    draw(evalDeg,nOk?n:0);
+    drawEnd({e:e,pa:pa,pb:pb,na:nA,nb:nB,off:(mode==='dist')? off : 0});
   }
 
+  /* ── 切り替え ── */
+  function showRows(){
+    var dist=(mode==='dist'), cls={dh:'mDh',inc:'mInc',arc:'mArc'}, k, els, i;
+    for(k in cls){
+      if(!Object.prototype.hasOwnProperty.call(cls,k)) continue;
+      els=document.querySelectorAll('.'+cls[k]);
+      for(i=0;i<els.length;i++) els[i].style.display=(dist&&meas===k)? '' : 'none';
+    }
+    $('rowAng').style.display=dist? 'none' : '';
+    $('rowNA').style.display=dist? '' : 'none';
+    $('rowNB').style.display=dist? '' : 'none';
+    $('swOff').style.display=dist? '' : 'none';
+    $('offBox').classList.toggle('show',dist&&offOn);
+    $('tolRow').style.display=dist? '' : 'none';
+  }
   function setMode(m){
     mode=m;
-    $('mAng').classList.toggle('on',m==='ang');
-    $('mDist').classList.toggle('on',m==='dist');
-    $('rowAng').style.display=(m==='ang')?'':'none';
-    $('rowDist').style.display=(m==='dist')?'':'none';
-    $('incTgl').style.display=(m==='ang')?'flex':'none';
-    if(m!=='ang'){incOn=false;$('incTgl').classList.remove('on');$('incBox').classList.remove('show')}
+    $('swDist').classList.toggle('on',m==='dist');
+    $('swAng').classList.toggle('on',m==='ang');
+    showRows();
     recalc();
   }
-  $('mAng').addEventListener('click',function(){setMode('ang')});
-  $('mDist').addEventListener('click',function(){setMode('dist')});
-
   function setMeas(m){
+    var ids={dh:'swDh',inc:'swInc',arc:'swArc'}, k, b;
     meas=m;
-    $('mArc').classList.toggle('on',m==='arc');
-    $('mDh').classList.toggle('on',m==='dh');
-    if(m==='dh'){
-      $('labS').firstChild.nodeValue='向かい合う2穴の高さ差';
-      $('labSs').textContent='定盤+ハイトゲージで実測(±)';
-      $('measNote').textContent='向かい合う2穴のピン頂点の高さ差(Δh)で見ます。Δh = PCD × sin(位相角) で円周ズレの約2倍。÷2 はツールが自動で行います。';
-      $('tbMethod').textContent='Δh=PCD×sinθ';
-    }else{
-      $('labS').firstChild.nodeValue='円周方向ズレ量';
-      $('labSs').textContent='PCD上での実測(±)';
-      $('measNote').textContent='穴1つが円周方向に動く量で見ます（弧長 s = r×θ）。';
-      $('tbMethod').textContent='弧長=r×θ';
+    for(k in ids){
+      if(!Object.prototype.hasOwnProperty.call(ids,k)) continue;
+      b=$(ids[k]); b.classList.toggle('on',k===m); b.setAttribute('aria-pressed',k===m? 'true' : 'false');
     }
+    $('tolLab').textContent=(tolMode==='dist')? ('許容 ±（'+((m==='arc')? 'B側の円周ズレ' : 'B側の高さ差')+'）') : '許容 ±';
+    showRows();
     recalc();
   }
-  $('mArc').addEventListener('click',function(){setMeas('arc')});
-  $('mDh').addEventListener('click',function(){setMeas('dh')});
-
-  $('incTgl').addEventListener('click',function(){
-    incOn=!incOn;
-    $('incTgl').classList.toggle('on',incOn);
-    $('incBox').classList.toggle('show',incOn);
-    recalc();
-  });
-
   function setTol(m){
     tolMode=m;
-    $('tAng').classList.toggle('on',m==='ang');
-    $('tDist').classList.toggle('on',m==='dist');
+    $('swTolA').classList.toggle('on',m==='ang');
+    $('swTolM').classList.toggle('on',m==='dist');
     $('tolUnit').textContent=(m==='ang')?'°':'mm';
+    $('tolLab').textContent=(m==='dist')? ('許容 ±（'+((meas==='arc')? 'B側の円周ズレ' : 'B側の高さ差')+'）') : '許容 ±';
     recalc();
   }
-  $('tAng').addEventListener('click',function(){setTol('ang')});
-  $('tDist').addEventListener('click',function(){setTol('dist')});
+  $('swDist').addEventListener('click',function(){setMode('dist')});
+  $('swAng').addEventListener('click',function(){setMode('ang')});
+  $('swDh').addEventListener('click',function(){setMeas('dh')});
+  $('swInc').addEventListener('click',function(){setMeas('inc')});
+  $('swArc').addEventListener('click',function(){setMeas('arc')});
+  $('swTolA').addEventListener('click',function(){setTol('ang')});
+  $('swTolM').addEventListener('click',function(){setTol('dist')});
+  $('swOff').addEventListener('click',function(){
+    offOn=!offOn;
+    $('swOff').classList.toggle('on',offOn);
+    $('offBox').classList.toggle('show',offOn&&mode==='dist');
+    recalc();
+  });
+  ['fPcd','fPcdB','fN','fNB','fH1','fH2','fH3','fH4','fA','fB','fS','fDeg','fOff','fTol'].forEach(function(id){$(id).addEventListener('input',recalc)});
 
-  ['fPcd','fDeg','fS','fN','fA','fB','fTol'].forEach(function(id){$(id).addEventListener('input',recalc)});
+  /* 測り方のカードの絵（大きさは既定の PCD100・6穴で固定） */
+  $('swDh').querySelector('svg').innerHTML=fig3d({kind:'dh',icon:true});
+  $('swInc').querySelector('svg').innerHTML=fig3d({kind:'inc',icon:true});
+  $('swArc').querySelector('svg').innerHTML=fig3d({kind:'arc',icon:true});
 
-
+  showRows();
   recalc();
 })();
 </script>

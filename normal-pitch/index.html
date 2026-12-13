@@ -1,0 +1,2438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1F3341">
+<meta name="description" content="歯車の法線ピッチを、またぎ歯厚の差で確かめる。k 枚と k−1 枚のまたぎ歯厚を同じ歯から測り、差を理論値 πm·cosα と比べる。測る位置は12まで（下3桁だけでも入る）、平均・最大・最小・ばらつき・読み違いの手がかり、許容差での合否。法線ピッチとは・なぜ測るか・歯厚マイクロメータ・測り方・技能検定の解説と、歯形を計算で描いた図付き。計算は端末内で完結します。">
+<title>法線ピッチ（またぎ歯厚の差） | 検査計算ツール</title>
+<style>
+  :root{
+    --paper:#F2F4F5;
+    --sheet:#FFFFFF;
+    --ink:#1F3341;
+    --line:#8FA2AF;
+    --red:#D63426;
+    --dro-bg:#15181A;
+    --dro-red:#FF5A48;
+    --dro-dim:#9FB0B8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;
+    background:var(--paper);color:var(--ink);
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+    padding:0 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  .wrap{width:100%;max-width:480px}
+
+  header{display:flex;align-items:baseline;justify-content:space-between;padding:14px 2px 10px}
+  header h1{font-size:16px;font-weight:700;letter-spacing:.04em}
+  header h1 small{display:block;font-size:11px;font-weight:400;color:#5B707E;letter-spacing:.08em;margin-top:2px}
+  header a{font-size:12px;color:#5B707E;text-decoration:none}
+
+  .sheet{background:var(--sheet);border:2px solid var(--ink);padding:5px}
+  .sheet-inner{border:1px solid var(--ink)}
+  .sheet svg{display:block;width:100%;height:auto}
+  .titleblock{display:flex;border-top:1px solid var(--ink);font-size:9px;letter-spacing:.06em}
+  .titleblock div{padding:3px 8px;border-right:1px solid var(--ink)}
+  .titleblock div:last-child{border-right:none;margin-left:auto}
+  .titleblock b{font-weight:700}
+
+  .inputs{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .row{
+    display:grid;grid-template-columns:26px 1fr 120px 34px;
+    align-items:center;gap:8px;
+    background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;
+    padding:10px 12px;
+  }
+  .badge{
+    width:22px;height:22px;border-radius:50%;
+    background:var(--ink);color:#fff;font-size:12px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .row label{font-size:13px;font-weight:600}
+  .row label small{display:block;font-size:10px;font-weight:400;color:#5B707E}
+  .row input{
+    width:100%;font-size:20px;font-weight:600;text-align:right;
+    font-variant-numeric:tabular-nums;
+    border:none;border-bottom:2px solid var(--ink);
+    background:transparent;color:var(--ink);
+    padding:2px 4px;border-radius:0;outline:none;
+  }
+  .row input:focus{border-bottom-color:var(--red)}
+  .row input.computed{color:var(--red)}
+  .unit{font-size:12px;color:#5B707E}
+  .k-wrap{display:flex;align-items:center;gap:6px}
+  .autoBtn{
+    flex:none;font-size:11px;font-weight:700;padding:6px 10px;
+    border:1.5px solid var(--ink);border-radius:7px;
+    background:var(--sheet);color:var(--ink);
+  }
+  .autoBtn.on{background:var(--ink);color:#fff}
+
+  .dro{
+    margin-top:16px;background:var(--dro-bg);border-radius:12px;
+    padding:16px 18px 12px;box-shadow:inset 0 2px 8px rgba(0,0,0,.5);
+  }
+  .dro-line{display:flex;align-items:baseline;gap:10px;justify-content:flex-end}
+  .dro-label{color:#7d8a91;font-size:14px;font-weight:700;letter-spacing:.1em}
+  .dro-val{
+    font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:38px;font-weight:600;color:var(--dro-red);
+    text-shadow:0 0 10px rgba(255,90,72,.35);letter-spacing:.02em;
+  }
+  .dro-unit{color:#7d8a91;font-size:14px;font-weight:600}
+  .dro-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;
+    border-top:1px solid #2a3034;margin-top:12px;padding-top:10px;
+  }
+  .cellv{display:flex;flex-direction:column;align-items:flex-end;padding:4px 8px;border-radius:8px}
+  .cellv:active{background:#1e2327}
+  .cellv .k{color:#7d8a91;font-size:11px;font-weight:700;letter-spacing:.06em;align-self:flex-start}
+  .cellv .v{
+    font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:18px;font-weight:600;color:var(--dro-dim);letter-spacing:.01em;
+  }
+  .cellv .s{color:#5d6a71;font-size:10px}
+  .dro-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:10px;border-top:1px solid #2a3034;padding-top:9px;gap:8px;
+  }
+  .statusTxt{color:#5d6a71;font-size:11px;letter-spacing:.02em}
+  .statusTxt.err{color:#FF8A7E}
+
+  footer{margin-top:18px;font-size:11px;color:#5B707E;line-height:1.7;text-align:center;letter-spacing:.03em}
+  /* ── 使い方ガイド（全ツール共通） ── */
+  .guide{background:#FFFFFF;border:1px solid #D5DDE2;border-radius:12px;margin:0 0 12px;overflow:hidden}
+  .guide>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:12px;font-weight:700;color:#5B707E;letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+  .guide>summary::-webkit-details-marker{display:none}
+  .guide>summary::before{content:"?";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1F3341;color:#fff;font-size:11px;font-weight:700;flex:none}
+  .guide[open]>summary{border-bottom:1px solid #E3E9EC}
+  .guide .gb{padding:2px 14px 14px}
+  .guide .gb h4{font-size:11px;letter-spacing:.07em;color:#5B707E;font-weight:700;margin:13px 0 6px}
+  .guide .gb ol{margin:0;padding-left:1.2em;font-size:11.5px;line-height:1.75;color:#1F3341}
+  .guide .gb ol b{color:#1F3341}
+  .guide .gx{border-top:1px dashed #E3E9EC;margin-top:11px;padding-top:8px}
+  .guide .gx h4{margin-top:6px}
+  .guide .gxin{display:flex;gap:12px;align-items:flex-start;margin-top:4px}
+  .guide .gfig{flex:none}
+  .guide .gfig svg{width:112px;height:112px;display:block;background:#FBFCFC;border:1px solid #EDF1F3;border-radius:8px}
+  .guide .gtxt{flex:1;font-size:11.5px;line-height:1.6;color:#1F3341}
+  .guide .gtxt p{margin:0 0 7px}
+  .guide .gset{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#F2F6F8;border:1px solid #E3E9EC;border-radius:6px;padding:6px 8px;color:#3A5060;line-height:1.5}
+  .guide .gread b{color:#D63426}
+  .guide .gbtn{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;font:inherit;font-size:11.5px;font-weight:600;border:1px solid #1F3341;border-radius:6px;background:#fff;color:#1F3341;cursor:pointer;margin-top:2px}
+  .guide .gbtn:active{transform:translateY(1px)}
+  @media(max-width:360px){.guide .gxin{flex-direction:column}.guide .gfig svg{width:128px;height:128px}}
+  /* 一括消去ボタン（v37 / 全ツール共通の見た目） */
+  .topclear{display:flex;justify-content:flex-end;margin:2px 2px 10px}
+  .topclear button{font-size:12px;font-weight:700;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:9px;padding:7px 14px;cursor:pointer}
+  .topclear button:active{background:#F6DAD5}
+  .topclear button.arm{background:#B23B2E;color:#fff;border-color:#B23B2E}
+  .clearBtn{width:100%;font-size:13px;font-weight:700;padding:12px 4px;border:1.5px solid #C9D3DA;border-radius:10px;background:var(--sheet);color:#5B707E;letter-spacing:.05em;margin-bottom:6px;cursor:pointer}
+  .clearBtn.arm{border-color:var(--red);color:var(--red);background:#FCF0EF}
+  /* ── 図面合否判定・歯厚減少量の換算（v38） ── */
+  .jsec{margin-top:16px}
+  .jhead{font-size:12px;font-weight:800;color:#5B707E;letter-spacing:.06em;margin:0 2px 8px}
+  .jmode{display:inline-flex;border:1px solid #C9D3DA;border-radius:9px;overflow:hidden;background:var(--sheet);margin-bottom:8px}
+  .jmode button{font-size:11px;font-weight:700;padding:7px 12px;border:none;background:transparent;color:#5B707E;cursor:pointer}
+  .jmode button.on{background:var(--ink);color:#fff}
+  .barbox{background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;padding:11px 12px 9px;margin-top:9px}
+  .barbox svg{width:100%;display:block}
+  .resrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;flex-wrap:wrap}
+  .res{font-size:25px;font-weight:800;letter-spacing:.12em}
+  .res.ok{color:#1E9E5A}
+  .res.ng{color:#C9342A}
+  .res.none{color:#8FA2AF;font-size:12px;font-weight:600;letter-spacing:.03em}
+  .resd{font-size:12px;color:#5B707E;font-variant-numeric:tabular-nums}
+  .jnote{font-size:11px;color:#5B707E;line-height:1.65;margin:7px 2px 0}
+  .jwarn{font-size:11px;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.65}
+  details.jconv{margin-top:14px;border:1px solid #D5DDE2;border-radius:10px;background:var(--sheet);overflow:hidden}
+  details.jconv>summary{list-style:none;cursor:pointer;padding:11px 13px;font-size:12px;font-weight:800;color:#5B707E;letter-spacing:.04em}
+  details.jconv>summary::-webkit-details-marker{display:none}
+  details.jconv>summary::after{content:"▼";float:right;font-size:9px;color:#8FA2AF}
+  details.jconv[open]>summary::after{content:"▲"}
+  details.jconv .jbody{padding:0 11px 12px}
+  .jout{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;border-top:1px solid #E4EAEE;margin-top:10px;padding-top:10px}
+  .jout div{font-size:12px;color:#5B707E;display:flex;justify-content:space-between;gap:6px}
+  .jout b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+  /* 一覧へ戻る導線：スマホで押しやすいよう、消去ボタンと同じ高さの左端に置く */
+  .topclear,.topClear{justify-content:space-between !important;align-items:center;gap:8px}
+  .topclear button,.topClear button{min-height:38px}
+  .backlink{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;
+    font-size:12px;font-weight:700;color:#5B707E;background:#FFFFFF;border:1px solid #C9D3DA;border-radius:9px;
+    text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:rgba(31,51,65,.15)}
+  .backlink:active{background:#EEF2F4}
+  @media print{.backlink{display:none}}
+  .src{margin:10px 0 0;padding:9px 11px;background:#F4F7F9;border:1px solid #D5DDE2;border-left:3px solid #5B707E;
+    border-radius:8px;font-size:11.5px;line-height:1.75;color:#3D515F}
+  .src b{color:#1F3341}
+  .src code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#fff;border:1px solid #E3E9EC;border-radius:4px;padding:0 3px}
+  /* v151: 著作権表示。フッターの末尾に置く（全ページ共通の見た目） */
+  .crnote{margin-top:8px;padding-top:7px;border-top:1px solid rgba(143,162,175,.45);
+    font-size:11px;line-height:1.7;color:inherit;opacity:.92}
+  /* ── v180 法線ピッチ（TOOL-55） ── */
+  .npsec{margin-top:14px}
+  .nphead{font-size:12px;font-weight:800;color:#5B707E;letter-spacing:.06em;margin:0 2px 7px}
+  .ntab{margin-top:8px;background:var(--sheet);border:1px solid #D5DDE2;border-radius:10px;padding:8px 10px 10px}
+  .ngrid{display:grid;grid-template-columns:28px 1fr 1fr 82px;gap:7px 8px;align-items:center}
+  .nh{font-size:10.5px;font-weight:800;color:#5B707E;letter-spacing:.03em;padding-bottom:4px;border-bottom:1px solid #E4EAEE;align-self:end}
+  .nl{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .nc{min-width:0}
+  .nc input{width:100%;min-width:0;font-size:17px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;
+    border:none;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);padding:2px 3px;border-radius:0;outline:none}
+  .nc input:focus{border-bottom-color:var(--red)}
+  .nr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:0}
+  .nr b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:#1F3341}
+  .nr span{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#8FA2AF;white-space:nowrap}
+  .nr.ok b,.nr.ok span{color:#1E9E5A}
+  .nr.ng b,.nr.ng span{color:#C9342A}
+  .nr.chk span{color:#C9342A}
+  .nnote{font-size:11px;color:#5B707E;line-height:1.6;margin:9px 2px 0}
+  .sr{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .npwarn{font-size:11.5px;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.65}
+  .npinfo{font-size:11.5px;color:#3D515F;background:#F4F7F9;border:1px solid #D5DDE2;border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.65}
+  .npwarn b,.npinfo b{color:#1F3341}
+  /* ── v181 解説の見せ方（三針法・法線ピッチ共通） ── */
+  .intro{margin-top:12px;background:#fff;border:1px solid #D5DDE2;border-left:4px solid var(--ink);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.7;color:#2B3E4B}
+  .intro p{margin:0 0 4px}
+  .intro .need{font-size:11.5px;color:#3D515F}
+  .intro .more{font-size:11px;color:#5B707E;margin:2px 0 0}
+  .gsec{border-top:1px solid #E4EAEE}
+  .gsec:first-child{border-top:none}
+  .gsec>summary{list-style:none;cursor:pointer;font-size:13.5px;font-weight:800;color:var(--ink);padding:11px 2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .gsec>summary::-webkit-details-marker{display:none}
+  .gsec>summary::after{content:"＋";font-weight:700;color:#8FA2AF;flex:none}
+  .gsec[open]>summary::after{content:"－"}
+  .gin{padding:0 2px 12px;font-size:12.5px;line-height:1.75}
+  .gin p{margin:0 0 8px}
+  .gin ul,.gin ol{margin:0 0 8px;padding-left:20px}
+  .gin li{margin:0 0 5px}
+  .gin h5{font-size:12.5px;font-weight:800;color:var(--ink);margin:8px 0 4px;padding-left:7px;border-left:3px solid #8FA2AF}
+  .gin .tip{background:#F4F7F9;border-radius:8px;padding:7px 10px;font-size:12px}
+  .gin .tsmall{font-size:11px;color:#5B707E}
+  .gin ol.steps li::marker{font-weight:800;color:var(--red)}
+  table.wt{border-collapse:collapse;width:100%;font-size:11.5px;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+  table.wt th,table.wt td{border:1px solid #D5DDE2;padding:4px 5px;text-align:center}
+  table.wt th{background:#EEF3F6;font-weight:700;line-height:1.3}
+  table.wt th small{font-weight:400;font-size:9.5px}
+  table.wt td:last-child{text-align:left;font-size:10.5px}
+  .selrow select{width:100%;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:#fff;border:1px solid #C9D4DB;border-radius:8px;padding:5px 6px}
+  .selrow{grid-template-columns:26px 1fr 154px !important}
+  .mtip{font-size:11px;color:#5B707E;margin-top:8px;line-height:1.6}
+  .nh small{display:block;font-size:9.5px;font-weight:600;color:#8FA2AF;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>法線ピッチ<small>またぎ歯厚の差で確かめる（1歯ずつずらして測る）</small></h1>
+  </header>
+
+  <div class="topclear"><a class="backlink" href="../index.html">≡ ツール一覧</a><button type="button" aria-label="入力をすべて消去して最初から始める" onclick="armClear(this)">すべて消去</button></div>
+
+  <div class="intro noprint">
+    <p>歯車の<b>法線ピッチ</b>を、<b>またぎ歯厚の差</b>で確かめます。同じ歯から k 枚と k−1 枚をまたいで測り、1歯ずつずらして、差が理論値 πm·cosα にそろっているかを見ます。</p>
+    <p class="need"><b>用意するもの</b>　歯厚マイクロメータ（円板形の測定面・0.001mm まで読む）・起点の歯に付ける印</p>
+    <p class="more">くわしい解説（測定器・測り方・例）は、すぐ下の「使い方・解説・例を見る」を開いてください。</p>
+  </div>
+
+<details class="guide noprint" id="guide">
+  <summary>使い方・解説・例を見る</summary>
+  <div class="gb">
+
+    <details class="gsec" open>
+      <summary>このツールの使い方</summary>
+      <div class="gin">
+        <ol>
+          <li><b>モジュール m</b> と <b>歯数 z</b> を入れます（圧力角 α は既定20°、転位 x は既定0）。上に<b>法線ピッチの理論値</b>が、表の見出しに<b>またぎ歯厚の目安</b>が出ます。</li>
+          <li><b>またぎ歯数</b>は自動で決まります。<b>k 枚と k−1 枚</b>の2通りを測ります（手で変えることもできます）。</li>
+          <li><b>同じ歯（No.1）から</b> k 枚またぎと k−1 枚またぎを測って、表の1行目に入れます。起点を<b>1歯ずつずらして</b> No.2、No.3…と続けます。</li>
+          <li>行ごとに<b>差（＝法線ピッチ）</b>と理論値との差が出て、下に平均・ばらつきが出ます。<b>許容差</b>を入れると合否も出ます。</li>
+        </ol>
+        <p class="tip"><b>下3桁だけ入れても大丈夫です。</b>小数点なしの3桁（例 <b>425</b>）は、またぎ歯厚の目安に近い値に補って読みます（目安 21.505 なら <b>21.425</b>）。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>法線ピッチとは・なぜ測るのか</summary>
+      <div class="gin">
+        <p>となり合う歯の<b>同じ側の歯面どうし</b>の間隔を、<b>基礎円の接線（作用線）に沿って</b>測った長さです。理論値は <code>π·m·cos α</code>（m2・α20° なら 5.904mm）。</p>
+        <p>歯車がかみ合うとき、力はこの作用線に沿って伝わり、この長さごとに次の歯へ受け渡されます。かみ合う2つの歯車は、<b>法線ピッチが同じでないと正しくかみ合いません</b>（m と α が同じ歯車どうしがかみ合うのはこのためです）。</p>
+        <p>歯ごとに法線ピッチがばらつくと、歯の受け渡しの瞬間にずれが出て、<b>音・振動・偏った摩耗</b>の原因になります。そこで、歯ごとのそろい具合を確かめます。</p>
+        <p>またぎ歯厚 W も同じ作用線に沿った長さなので、<b>またぐ歯を1枚増やすと、ちょうど法線ピッチ1つ分だけ長くなります</b>。だから、同じ歯から測った k 枚と k−1 枚の差が法線ピッチになります（図の赤い太線）。専用の法線ピッチ測定器が無くても、歯厚マイクロメータで確かめられます。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>用意するもの（測定器）</summary>
+      <div class="gin">
+        <h5>歯厚マイクロメータ</h5>
+        <ul>
+          <li>測定面が<b>円板形</b>のマイクロメータです。円板が歯の間に入り、平らな面が歯面に当たります。製品の例では、測定面の直径 20mm、測れるモジュール 0.5〜6 です。</li>
+          <li><b>0.001mm まで読みます。</b>デジタルなら最小表示 0.001mm。目盛りが 0.01mm のものは、最後の1桁を目で読みます。</li>
+          <li><b>測定範囲は W が入るもの。</b>0〜25mm、25〜50mm…と分かれています。下の結果に「使うマイクロメータ」として出ます（k 枚と k−1 枚で範囲がまたがることもあります）。</li>
+          <li>使う前に<b>0点（基点）</b>を確かめます。0〜25mm は測定面どうしを合わせて 0、それより大きい範囲のものは付属の基準棒などで合わせます。</li>
+        </ul>
+        <h5>そのほか</h5>
+        <ul>
+          <li><b>起点の印</b>：No.1 の歯に油性ペンなどで印を付けます。1歯ずつずらすときの数え違いを防ぎます。</li>
+          <li><b>ブラシ・ウエス</b>：歯面のごみ・切りくず・油を取ります。</li>
+          <li>歯車の外径（歯先円直径 da）をノギスで測ると、m と z が合っているかの確かめになります（下の結果に目安が出ます）。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>測り方（手順）</summary>
+      <div class="gin">
+        <ol class="steps">
+          <li><b>0点（基点）を確かめる。</b>測定面を拭いて合わせ、ラチェットで測定力をかけて 0 になるか。</li>
+          <li><b>歯車を掃除する。</b>測る歯の歯面のごみ・油を取る。</li>
+          <li><b>起点の歯に印を付ける</b>（No.1）。</li>
+          <li><b>k 枚をまたいで当てる。</b>No.1 から k 枚の歯をまたぎ、円板の平らな面を両側の歯面に当てる。歯先の面取りや歯底に当てず、歯幅の中ほどで。</li>
+          <li><b>軸に直角な面で読む。</b>ラチェットで測定力をかけて読む。マイクロメータが傾くと大きく読むので、少し向きを変えて<b>小さい方</b>を読む。</li>
+          <li><b>1歯ずつずらす。</b>起点を No.2、No.3…と移して同じように測る。</li>
+          <li><b>k−1 枚も測る。</b>同じ起点（No.1 から）で k−1 枚をまたいで測る。k 枚を全部測ってから k−1 枚を全部測ってもよい（下の「入れる順」を<b>列ごと</b>に）。</li>
+          <li><b>このツールに入れる。</b>差がそろっているか、理論値と比べる。</li>
+        </ol>
+        <p class="tip">差をとるのは<b>同じ歯を起点にした</b> k 枚と k−1 枚です。隣どうしの行の値を引くのではありません。差が1行だけ大きく外れたら、0.5mm の読み落としか、またいだ枚数の数え違いを疑ってください（ツールが知らせます）。</p>
+        <p class="tip">2枚またぎは測定子が歯底の近くに当たり、測りにくいことがあります。歯数に余裕があれば、k を1つ増やして測る方法もあります。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>技能検定（機械検査）では</summary>
+      <div class="gin">
+        <p>機械検査の2級・1級の実技には「<b>歯厚マイクロメータによるまたぎ歯厚測定</b>」があります（時間は5分。令和7年度後期の概要の例。受検する年の案内で確かめてください）。</p>
+        <p>1歯ずつずらして測り、差がそろうかを見ると、自分の測り方のくせ（傾き・当て方）にも気づけます。練習で測った値をこの表に入れて、ばらつきを確かめてください。</p>
+      </div>
+    </details>
+
+    <details class="gsec">
+      <summary>計算のしかた</summary>
+      <div class="gin">
+        <div class="src">
+          ・法線ピッチ（基礎円ピッチ） <code>pb = π·m·cos α</code><br>
+          ・またぎ歯厚 <code>Wk = m·cos α · { π(k − 0.5) + z·inv α } + 2·x·m·sin α</code>（<code>inv α = tan α − α</code>）<br>
+          ・1枚違いの差 <code>Wk − Wk−1 = π·m·cos α = pb</code>。<b>歯数 z と転位 x によらず</b>、法線ピッチそのものになります。<br>
+          ・表の見出しの目安は、歯厚を減らす前（バックラッシの分を引く前）の理論値です。実際の値は少し小さくなります。<br>
+          ・<b>はすば歯車</b>は、歯直角モジュール mn と歯直角圧力角 αn を入れれば、差の理論値（歯直角の法線ピッチ）は正しく出ます。W の目安は平歯車の式なので、はすばでは参考にしないでください。<br>
+          ・許容差は精度等級の表を持っていません。<b>図面・社内基準の値</b>を入れてください。
+        </div>
+      </div>
+    </details>
+
+    <details class="gsec" open>
+      <summary>例（ワンタップで試せます）</summary>
+      <div class="gin">
+
+    <div class="gx">
+      <h4>例 ── m2・z30 を4枚と3枚で5か所</h4>
+      <div class="gxin">
+        <div class="gfig"><svg viewBox="0 0 120 120" role="img" aria-label="4枚またぎと3枚またぎの差が法線ピッチになる図">
+          <path d="M6,78 l5,-24 l8,0 l5,24 l6,0 l5,-24 l8,0 l5,24 l6,0 l5,-24 l8,0 l5,24 l6,0 l5,-24 l8,0 l5,24 l6,0" fill="#fff" stroke="#1F3341" stroke-width="1.3"/>
+          <line x1="4" y1="68" x2="116" y2="68" stroke="#D63426" stroke-width="1" stroke-dasharray="3 2"/>
+          <line x1="9" y1="40" x2="68" y2="40" stroke="#5B707E" stroke-width="1.2"/>
+          <line x1="68" y1="40" x2="97" y2="40" stroke="#D63426" stroke-width="2.2"/>
+          <line x1="9" y1="26" x2="97" y2="26" stroke="#1F3341" stroke-width="1.2"/>
+          <line x1="9" y1="22" x2="9" y2="70" stroke="#8FA2AF" stroke-width=".8"/>
+          <line x1="68" y1="36" x2="68" y2="70" stroke="#8FA2AF" stroke-width=".8"/>
+          <line x1="97" y1="22" x2="97" y2="70" stroke="#8FA2AF" stroke-width=".8"/>
+          <text x="38" y="37" font-size="8" fill="#5B707E" text-anchor="middle">W3</text>
+          <text x="53" y="22" font-size="8" fill="#1F3341" text-anchor="middle">W4</text>
+          <text x="83" y="37" font-size="8" fill="#D63426" text-anchor="middle">pb</text>
+          <text x="60" y="100" font-size="8" fill="#5B707E" text-anchor="middle">W4 − W3 ＝ pb</text>
+        </svg></div>
+        <div class="gtxt">
+          <p>m2・z30・α20° の平歯車を、No.1〜5 の5か所で4枚と3枚またいで測った。</p>
+          <p class="gset">m 2 ／ z 30 ／ 4枚：21.425・21.428・21.423・21.430・21.426 ／ 3枚：15.521・15.522・15.520・15.527・15.519</p>
+          <p class="gread">読み方：理論値 pb = <b>5.904mm</b>。差は 5.904〜5.907 で、平均 <b>5.9046</b>（理論より +0.3µm）、ばらつき 0.004mm。どの歯もそろっています。</p>
+          <button class="gbtn" type="button" data-ex='{"set":[{"click":"#kAuto"},{"click":"#swOrdR"},{"id":"fM","v":"2"},{"id":"fZ","v":"30"},{"id":"fA","v":"20"},{"id":"fX","v":"0"},{"id":"fN","v":"5"},{"id":"wA1","v":"21.425"},{"id":"wB1","v":"15.521"},{"id":"wA2","v":"21.428"},{"id":"wB2","v":"15.522"},{"id":"wA3","v":"21.423"},{"id":"wB3","v":"15.520"},{"id":"wA4","v":"21.430"},{"id":"wB4","v":"15.527"},{"id":"wA5","v":"21.426"},{"id":"wB5","v":"15.519"},{"id":"fTol","v":""}]}' onclick="tryExample(this)">この例を試す</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="gx">
+      <h4>例 ── 読み違いに気づく</h4>
+      <div class="gtxt">
+        <p>上と同じ歯車で、No.3 の3枚またぎを 15.020 と書いてしまった（本当は 15.520）。</p>
+        <p class="gset">No.3：4枚 21.423 ／ 3枚 15.020</p>
+        <p class="gread">読み方：No.3 の差だけ <b>6.403</b>（理論より +499µm）になり、「読み違い？」と出ます。0.5mm の目盛りの読み落としは、差をとるとすぐ分かります。</p>
+        <button class="gbtn" type="button" data-ex='{"set":[{"click":"#kAuto"},{"click":"#swOrdR"},{"id":"fM","v":"2"},{"id":"fZ","v":"30"},{"id":"fA","v":"20"},{"id":"fX","v":"0"},{"id":"fN","v":"5"},{"id":"wA1","v":"21.425"},{"id":"wB1","v":"15.521"},{"id":"wA2","v":"21.428"},{"id":"wB2","v":"15.522"},{"id":"wA3","v":"21.423"},{"id":"wB3","v":"15.020"},{"id":"wA4","v":"21.430"},{"id":"wB4","v":"15.527"},{"id":"wA5","v":"21.426"},{"id":"wB5","v":"15.519"},{"id":"fTol","v":""}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+
+    <div class="gx">
+      <h4>例 ── 許容差 ±5µm で合否を見る</h4>
+      <div class="gtxt">
+        <p>同じ歯車で、No.3 の4枚またぎが 21.432 だった。法線ピッチの許容差は ±5µm（図面・社内基準の値の例）。</p>
+        <p class="gset">No.3：4枚 21.432 ／ 3枚 15.520 ／ 許容差 ±5</p>
+        <p class="gread">読み方：No.3 の差は 5.912 で理論より <b>+8µm</b>。この行だけ範囲外で、判定は<b>範囲外</b>になります。</p>
+        <button class="gbtn" type="button" data-ex='{"set":[{"click":"#kAuto"},{"click":"#swOrdR"},{"id":"fM","v":"2"},{"id":"fZ","v":"30"},{"id":"fA","v":"20"},{"id":"fX","v":"0"},{"id":"fN","v":"5"},{"id":"wA1","v":"21.425"},{"id":"wB1","v":"15.521"},{"id":"wA2","v":"21.428"},{"id":"wB2","v":"15.522"},{"id":"wA3","v":"21.432"},{"id":"wB3","v":"15.520"},{"id":"wA4","v":"21.430"},{"id":"wB4","v":"15.527"},{"id":"wA5","v":"21.426"},{"id":"wB5","v":"15.519"},{"id":"fTol","v":"5"}]}' onclick="tryExample(this)">この例を試す</button>
+      </div>
+    </div>
+      </div>
+    </details>
+  </div>
+</details>
+
+  <!-- 図面シート -->
+  <div class="sheet">
+    <div class="sheet-inner">
+      <svg id="fig" viewBox="0 0 340 260" role="img" aria-label="歯車の歯と基礎円の接線。k枚またぎとk−1枚またぎの差が法線ピッチになることを示す図"></svg>
+      <div class="titleblock">
+        <div><b>品名</b> 法線ピッチ</div>
+        <div><b>式</b> pb = πm·cosα</div>
+        <div>TOOL-55</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 入力 -->
+  <div class="inputs">
+    <div class="row">
+      <span class="badge">1</span>
+      <label for="fM">モジュール m<small>はすばは歯直角 mn</small></label>
+      <input id="fM" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+      <span class="unit">mm</span>
+    </div>
+    <div class="row">
+      <span class="badge">2</span>
+      <label for="fZ">歯数 z<small>歯の総数</small></label>
+      <input id="fZ" type="text" inputmode="numeric" autocomplete="off" placeholder="―">
+      <span class="unit">枚</span>
+    </div>
+    <div class="row">
+      <span class="badge">3</span>
+      <label for="fA">圧力角 α<small>通常は20°（はすばは歯直角 αn）</small></label>
+      <input id="fA" type="text" inputmode="decimal" autocomplete="off" value="20">
+      <span class="unit">°</span>
+    </div>
+    <div class="row">
+      <span class="badge">4</span>
+      <label for="fX">転位係数 x<small>標準歯車は 0（W の理論値だけに使う）</small></label>
+      <input id="fX" type="text" inputmode="decimal" autocomplete="off" value="0">
+      <span class="unit"></span>
+    </div>
+    <div class="row" style="grid-template-columns:26px 1fr 158px 0px">
+      <span class="badge">5</span>
+      <label for="fK">またぎ歯数 k<small id="kSub">k 枚と k−1 枚を測ります</small></label>
+      <div class="k-wrap">
+        <input id="fK" type="text" inputmode="numeric" autocomplete="off" placeholder="―">
+        <button class="autoBtn on" type="button" id="kAuto">自動</button>
+      </div>
+      <span></span>
+    </div>
+    <div class="row">
+      <span class="badge">6</span>
+      <label for="fN">測る位置の数<small>1〜12（1歯ずつずらす回数）</small></label>
+      <input id="fN" type="text" inputmode="numeric" autocomplete="off" value="5">
+      <span class="unit">か所</span>
+    </div>
+  </div>
+
+  <div class="npsec">
+    <div class="nphead">入れる順（キーボードの ▼ で進む順）</div>
+    <div class="jmode" role="group" aria-label="入れる順">
+      <button type="button" id="swOrdR" class="on">歯ごと（k 枚→k−1 枚）</button>
+      <button type="button" id="swOrdC">列ごと（k 枚を全部→k−1 枚）</button>
+    </div>
+  </div>
+
+  <div class="ntab">
+    <div class="ngrid" id="nGrid">
+      <div class="nh" style="grid-row:1;grid-column:1">No.</div>
+      <div class="nh" style="grid-row:1;grid-column:2"><span id="hA">k 枚 W</span><small id="hAs"></small></div>
+      <div class="nh" style="grid-row:1;grid-column:3"><span id="hB">k−1 枚 W</span><small id="hBs"></small></div>
+      <div class="nh" style="grid-row:1;grid-column:4">差＝法線ピッチ</div>
+      <div class="nl" id="nl1" style="grid-row:2;grid-column:1">1</div>
+      <div class="nc" id="nca1" style="grid-row:2;grid-column:2"><label class="f sr" for="wA1" id="la1">No.1</label><input id="wA1" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb1" style="grid-row:2;grid-column:3"><label class="f sr" for="wB1" id="lb1">No.1</label><input id="wB1" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr1" style="grid-row:2;grid-column:4"><b id="nd1">―</b><span id="ne1"></span></div>
+      <div class="nl" id="nl2" style="grid-row:3;grid-column:1">2</div>
+      <div class="nc" id="nca2" style="grid-row:3;grid-column:2"><label class="f sr" for="wA2" id="la2">No.2</label><input id="wA2" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb2" style="grid-row:3;grid-column:3"><label class="f sr" for="wB2" id="lb2">No.2</label><input id="wB2" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr2" style="grid-row:3;grid-column:4"><b id="nd2">―</b><span id="ne2"></span></div>
+      <div class="nl" id="nl3" style="grid-row:4;grid-column:1">3</div>
+      <div class="nc" id="nca3" style="grid-row:4;grid-column:2"><label class="f sr" for="wA3" id="la3">No.3</label><input id="wA3" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb3" style="grid-row:4;grid-column:3"><label class="f sr" for="wB3" id="lb3">No.3</label><input id="wB3" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr3" style="grid-row:4;grid-column:4"><b id="nd3">―</b><span id="ne3"></span></div>
+      <div class="nl" id="nl4" style="grid-row:5;grid-column:1">4</div>
+      <div class="nc" id="nca4" style="grid-row:5;grid-column:2"><label class="f sr" for="wA4" id="la4">No.4</label><input id="wA4" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb4" style="grid-row:5;grid-column:3"><label class="f sr" for="wB4" id="lb4">No.4</label><input id="wB4" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr4" style="grid-row:5;grid-column:4"><b id="nd4">―</b><span id="ne4"></span></div>
+      <div class="nl" id="nl5" style="grid-row:6;grid-column:1">5</div>
+      <div class="nc" id="nca5" style="grid-row:6;grid-column:2"><label class="f sr" for="wA5" id="la5">No.5</label><input id="wA5" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb5" style="grid-row:6;grid-column:3"><label class="f sr" for="wB5" id="lb5">No.5</label><input id="wB5" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr5" style="grid-row:6;grid-column:4"><b id="nd5">―</b><span id="ne5"></span></div>
+      <div class="nl" id="nl6" style="grid-row:7;grid-column:1">6</div>
+      <div class="nc" id="nca6" style="grid-row:7;grid-column:2"><label class="f sr" for="wA6" id="la6">No.6</label><input id="wA6" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb6" style="grid-row:7;grid-column:3"><label class="f sr" for="wB6" id="lb6">No.6</label><input id="wB6" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr6" style="grid-row:7;grid-column:4"><b id="nd6">―</b><span id="ne6"></span></div>
+      <div class="nl" id="nl7" style="grid-row:8;grid-column:1">7</div>
+      <div class="nc" id="nca7" style="grid-row:8;grid-column:2"><label class="f sr" for="wA7" id="la7">No.7</label><input id="wA7" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb7" style="grid-row:8;grid-column:3"><label class="f sr" for="wB7" id="lb7">No.7</label><input id="wB7" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr7" style="grid-row:8;grid-column:4"><b id="nd7">―</b><span id="ne7"></span></div>
+      <div class="nl" id="nl8" style="grid-row:9;grid-column:1">8</div>
+      <div class="nc" id="nca8" style="grid-row:9;grid-column:2"><label class="f sr" for="wA8" id="la8">No.8</label><input id="wA8" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb8" style="grid-row:9;grid-column:3"><label class="f sr" for="wB8" id="lb8">No.8</label><input id="wB8" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr8" style="grid-row:9;grid-column:4"><b id="nd8">―</b><span id="ne8"></span></div>
+      <div class="nl" id="nl9" style="grid-row:10;grid-column:1">9</div>
+      <div class="nc" id="nca9" style="grid-row:10;grid-column:2"><label class="f sr" for="wA9" id="la9">No.9</label><input id="wA9" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb9" style="grid-row:10;grid-column:3"><label class="f sr" for="wB9" id="lb9">No.9</label><input id="wB9" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr9" style="grid-row:10;grid-column:4"><b id="nd9">―</b><span id="ne9"></span></div>
+      <div class="nl" id="nl10" style="grid-row:11;grid-column:1">10</div>
+      <div class="nc" id="nca10" style="grid-row:11;grid-column:2"><label class="f sr" for="wA10" id="la10">No.10</label><input id="wA10" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb10" style="grid-row:11;grid-column:3"><label class="f sr" for="wB10" id="lb10">No.10</label><input id="wB10" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr10" style="grid-row:11;grid-column:4"><b id="nd10">―</b><span id="ne10"></span></div>
+      <div class="nl" id="nl11" style="grid-row:12;grid-column:1">11</div>
+      <div class="nc" id="nca11" style="grid-row:12;grid-column:2"><label class="f sr" for="wA11" id="la11">No.11</label><input id="wA11" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb11" style="grid-row:12;grid-column:3"><label class="f sr" for="wB11" id="lb11">No.11</label><input id="wB11" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr11" style="grid-row:12;grid-column:4"><b id="nd11">―</b><span id="ne11"></span></div>
+      <div class="nl" id="nl12" style="grid-row:13;grid-column:1">12</div>
+      <div class="nc" id="nca12" style="grid-row:13;grid-column:2"><label class="f sr" for="wA12" id="la12">No.12</label><input id="wA12" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nc" id="ncb12" style="grid-row:13;grid-column:3"><label class="f sr" for="wB12" id="lb12">No.12</label><input id="wB12" type="text" inputmode="decimal" autocomplete="off" placeholder="―"></div>
+      <div class="nr" id="nr12" style="grid-row:13;grid-column:4"><b id="nd12">―</b><span id="ne12"></span></div>
+    </div>
+    <div class="nnote" id="nNote">同じ歯（No.）から測った2つを横に並べて入れます。差は行ごとに出ます。</div>
+    <div class="nnote">小数点なしの3桁（例 425）は、見出しの目安に近い値の下3桁として読みます。</div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="dro">
+    <div class="dro-line">
+      <span class="dro-label">pb 理論</span>
+      <span class="dro-val" id="out">―.―――</span>
+      <span class="dro-unit">mm</span>
+    </div>
+    <div class="dro-grid">
+      <div class="cellv"><span class="k">実測の平均</span><span class="v" id="vAvg">―</span><span class="s" id="sAvg">差の平均</span></div>
+      <div class="cellv"><span class="k">平均 − 理論</span><span class="v" id="vAvgD">―</span><span class="s">µm</span></div>
+      <div class="cellv"><span class="k">いちばん外れた差</span><span class="v" id="vMaxD">―</span><span class="s" id="sMaxD">理論との差</span></div>
+      <div class="cellv"><span class="k">ばらつき</span><span class="v" id="vRng">―</span><span class="s" id="sRng">最大 − 最小</span></div>
+      <div class="cellv"><span class="k" id="kWa">W（k 枚）理論</span><span class="v" id="vWa">―</span><span class="s">mm（歯厚を減らす前）</span></div>
+      <div class="cellv"><span class="k" id="kWb">W（k−1 枚）理論</span><span class="v" id="vWb">―</span><span class="s">mm（歯厚を減らす前）</span></div>
+      <div class="cellv"><span class="k">使うマイクロメータ</span><span class="v" id="vMic">―</span><span class="s" id="sMic">W が入る測定範囲</span></div>
+      <div class="cellv"><span class="k">歯先円直径 da</span><span class="v" id="vDa">―</span><span class="s">mm（外径の目安。m・z の確かめに）</span></div>
+    </div>
+    <div class="dro-foot">
+      <span class="statusTxt" id="statusTxt">m・z を入力してください</span>
+    </div>
+  </div>
+  <div id="npWarn"></div>
+
+  <!-- ═══ 許容差での合否（任意） ═══ -->
+  <div class="jsec">
+    <div class="jhead">許容差での合否（入れなければ差だけ出ます）</div>
+    <div class="inputs">
+      <div class="row">
+        <span class="badge">7</span>
+        <label for="fTol">法線ピッチの許容差 ±<small>図面・社内基準の値</small></label>
+        <input id="fTol" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
+        <span class="unit">µm</span>
+      </div>
+    </div>
+    <div class="barbox">
+      <svg id="barSvg" viewBox="0 0 300 74" role="img" aria-label="行ごとの理論値との差と許容範囲"></svg>
+      <div class="resrow">
+        <span class="res none" id="jRes">許容差と測った値を入れると判定します</span>
+        <span class="resd" id="jDelta"></span>
+      </div>
+    </div>
+    <div class="jnote">判定は行ごとの「理論値との差」で見ます（表示している µm で判定）。ばらつきの大きさや平均のずれも合わせて見てください。</div>
+  </div>
+
+  <button class="clearBtn" type="button" onclick="armClear(this)">すべて消去</button>
+
+  <footer>
+    このページは計算のみを行います。入力値の送信・保存は一切ありません(端末内で完結)。<br>
+    pb = π·m·cos α ／ Wk − Wk−1 = pb（W の理論値は外歯の平歯車の式）
+
+    <div class="crnote">© 2026 まるちゃん ｜ 許諾なく転載・複製・再配布・改変することを禁じます。本ツールは著作権法により保護されています。</div>
+  </footer>
+</div>
+
+<script>
+/* ═══ 法線ピッチ（TOOL-55 / v180）═══
+   pb = π·m·cos α。同じ歯から測った k 枚と k−1 枚のまたぎ歯厚の差は pb になる（z・x によらない）。
+   ・またぎ歯数はまたぎ歯厚（TOOL-06）と同じ式（転位対応）で「ちょうどよい枚数」zm を出し、k と k−1 が zm をはさむように
+     k = round(zm + 0.5) とする（z30 なら zm 3.83 → 4 枚と 3 枚）。k−1 が 1 にならないよう、k は 3 以上。
+   ・表は12行ぶんを最初から置いておき、「測る位置の数」で見せる行を決める（記録の汎用版がそのまま使える）。
+   ・入れる順は、表の見た目を変えずに DOM の並びだけ入れ替える（▼ の進む順＝DOM の順）。
+   ・合否は行ごとの「理論との差」を、表示している µm（整数）で見る。
+   ・v181：表の欄は小数点なしの3桁を下3桁として読む（その列のまたぎ歯厚の目安に近い値に補う。欄を離れると書き換える）。
+     見出しに目安、結果に使うマイクロメータの測定範囲と歯先円直径を出す。
+   ・図は歯形を計算で描く：基礎円の接線（y = rb）の上で、No.1 の左歯面〜No.k−1 の右歯面が Wk−1、
+     No.k の右歯面までが Wk。差の pb は赤い太線。 */
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var NR=12, kMode='auto', ord='r', refA=NaN, refB=NaN;
+  function isLow3(raw){ return /^\s*[0-9]{3}\s*$/.test(String(raw==null?'':raw)); }
+  /* 小数点なしの3桁は下3桁：ref（目安）に近い値に補う */
+  function low3(raw,ref){
+    if(!isLow3(raw)||!isFinite(ref)) return NaN;
+    var base=Math.floor(ref), f=Number(String(raw).replace(/\s/g,''))/1000, best=NaN, bd=1e9, k, c;
+    for(k=-1;k<=1;k++){ c=base+k+f; if(Math.abs(c-ref)<bd){ bd=Math.abs(c-ref); best=c; } }
+    return best;
+  }
+  function readW(id,ref){ var raw=$(id).value; if(isLow3(raw)) return low3(raw,ref); return num(raw); }  /* 補えない3桁は NaN（待つ） */
+  function micRange(W){ var lo=Math.floor(W/25)*25; return lo+'〜'+(lo+25); }
+
+  function num(v){
+    if(v==null) return NaN;
+    v=String(v).replace(/[０-９．－−]/g,function(c){
+      if(c==='−'||c==='－') return '-';
+      return String.fromCharCode(c.charCodeAt(0)-0xFEE0);
+    }).replace(/。/g,'.').replace(/^\s+|\s+$/g,'');
+    if(v==='') return NaN;
+    return Number(v);
+  }
+  function intVal(v){ var x=num(v); return (isFinite(x)&&x===Math.floor(x))? x : NaN; }
+  function um0(v){ var u=Math.round(v*1000); return (u>0?'+':(u<0?'−':'±'))+Math.abs(u)+'µm'; }
+  function um1(v){ var u=Math.round(v*10000)/10; return (u>0?'+':(u<0?'−':'±'))+Math.abs(u).toFixed(1); }
+  function setStatus(msg,isErr){ var s=$('statusTxt'); s.textContent=msg; s.className='statusTxt'+(isErr?' err':''); }
+  function invF(t){ return Math.tan(t)-t; }
+  /* またぎ歯数の自動算出（またぎ歯厚 TOOL-06 と同じ式。転位対応） */
+  function autoK(z,aRad,x){
+    var f=x/z;
+    var K=(1/Math.PI)*(Math.sqrt((1+2*f)*(1+2*f)-Math.cos(aRad)*Math.cos(aRad))/Math.cos(aRad)-(Math.tan(aRad)-aRad)-2*f*Math.tan(aRad));
+    var zm=z*K+0.5;
+    return {k:Math.max(2,Math.round(zm+1e-9)), raw:zm};
+  }
+  function Wof(m,z,aRad,x,k){ return m*Math.cos(aRad)*(Math.PI*(k-0.5)+z*invF(aRad))+2*x*m*Math.sin(aRad); }
+  window.npW=Wof;
+
+  /* 入れる順：見た目は grid の位置で決まるので、DOM の順だけ入れ替える */
+  function setOrder(o){
+    ord=o;
+    $('swOrdR').className=(o==='r')?'on':'';
+    $('swOrdC').className=(o==='c')?'on':'';
+    var g=$('nGrid'), i, list=[];
+    if(o==='r'){ for(i=1;i<=NR;i++){ list.push('nl'+i,'nca'+i,'ncb'+i,'nr'+i); } }
+    else{
+      for(i=1;i<=NR;i++) list.push('nl'+i);
+      for(i=1;i<=NR;i++) list.push('nca'+i);
+      for(i=1;i<=NR;i++) list.push('ncb'+i);
+      for(i=1;i<=NR;i++) list.push('nr'+i);
+    }
+    for(i=0;i<list.length;i++) g.appendChild($(list[i]));
+    $('nNote').textContent=(o==='r')? '同じ歯（No.）から測った2つを横に並べて入れます。▼ で No.1 の左 → 右 → No.2 の左…と進みます。'
+                                     : '▼ で左の列を上から下へ、そのあと右の列を上から下へ進みます。';
+  }
+
+  function recalc(){
+    var m=num($('fM').value), z=intVal($('fZ').value), a=num($('fA').value);
+    var xs=$('fX').value.replace(/\s/g,''), x=(xs==='')? 0 : num(xs);
+    var nRaw=intVal($('fN').value), n=(nRaw>=1&&nRaw<=NR)? nRaw : (nRaw>NR? NR : (nRaw<1? 1 : 5));
+    var base=(m>0&&!isNaN(z)&&z>=5&&a>0&&a<45&&isFinite(x));
+    var aRad=a*Math.PI/180, kL=NaN, kraw=null, warn=[], info=[], i;
+
+    if(base){
+      if(kMode==='auto'){
+        var ak=autoK(z,aRad,x); kraw=ak.raw; kL=Math.max(3,Math.round(kraw+0.5+1e-9));
+        $('fK').value=kL; $('fK').classList.add('computed');
+      }else{ kL=intVal($('fK').value); $('fK').classList.remove('computed'); }
+    }else if(kMode==='auto'){ $('fK').value=''; }
+    var kOk=base&&kL>=3&&kL<z;
+    var kb=kOk? kL-1 : NaN;
+
+    /* 表の見出しと欄の名前 */
+    $('hA').textContent=kOk? (kL+'枚 W'+kL) : 'k 枚 W';
+    $('hB').textContent=kOk? (kb+'枚 W'+kb) : 'k−1 枚 W';
+    $('kSub').textContent=kOk? (kL+' 枚と '+kb+' 枚を測ります') : 'k 枚と k−1 枚を測ります';
+    $('kWa').textContent=kOk? ('W'+kL+'（'+kL+'枚）理論') : 'W（k 枚）理論';
+    $('kWb').textContent=kOk? ('W'+kb+'（'+kb+'枚）理論') : 'W（k−1 枚）理論';
+    for(i=1;i<=NR;i++){
+      $('la'+i).textContent='No.'+i+'・'+(kOk? kL+'枚またぎ' : 'k 枚');
+      $('lb'+i).textContent='No.'+i+'・'+(kOk? kb+'枚またぎ' : 'k−1 枚');
+      var show=(i<=n)? '' : 'none';
+      $('nl'+i).style.display=show; $('nca'+i).style.display=show; $('ncb'+i).style.display=show; $('nr'+i).style.display=show;
+    }
+
+    var pb=base? Math.PI*m*Math.cos(aRad) : NaN;
+    var Wa=kOk? Wof(m,z,aRad,x,kL) : NaN, Wb=kOk? Wof(m,z,aRad,x,kb) : NaN;
+    $('out').textContent=base? pb.toFixed(3) : '―.―――';
+    $('vWa').textContent=isFinite(Wa)? Wa.toFixed(3) : '―';
+    $('vWb').textContent=isFinite(Wb)? Wb.toFixed(3) : '―';
+    refA=Wa; refB=Wb;
+    $('hAs').textContent=isFinite(Wa)? '目安 '+Wa.toFixed(3) : '';
+    $('hBs').textContent=isFinite(Wb)? '目安 '+Wb.toFixed(3) : '';
+    if(isFinite(Wa)&&isFinite(Wb)){
+      var ra=micRange(Wa), rb2=micRange(Wb);
+      $('vMic').textContent=(ra===rb2)? ra : (rb2+' と '+ra);
+      $('sMic').textContent=(ra===rb2)? 'mm（W'+kL+'・W'+kb+' とも入る）' : ('mm（W'+kb+' は '+rb2+'、W'+kL+' は '+ra+'）');
+    }else{ $('vMic').textContent='―'; $('sMic').textContent='W が入る測定範囲'; }
+    $('vDa').textContent=base? (m*(z+2+2*x)).toFixed(2) : '―';
+
+    /* 行ごと */
+    var tol=num($('fTol').value), hasTol=(tol>=0);
+    var rows=[], badA=[], badB=[], mis=[];
+    for(i=1;i<=NR;i++){
+      var wa=readW('wA'+i,Wa), wb=readW('wB'+i,Wb), cell=$('nr'+i);
+      cell.className='nr'; $('nd'+i).textContent='―'; $('ne'+i).textContent='';
+      if(i>n) continue;
+      if(kOk&&isFinite(wa)&&Math.abs(wa-Wa)>pb/2) badA.push(i);
+      if(kOk&&isFinite(wb)&&Math.abs(wb-Wb)>pb/2) badB.push(i);
+      if(!(isFinite(wa)&&isFinite(wb))) continue;
+      var dd=wa-wb;
+      $('nd'+i).textContent=dd.toFixed(3);
+      if(!base) continue;
+      var dev=dd-pb, du=Math.round(Math.abs(dev)*1000);
+      rows.push({i:i,d:dd,dev:dev});
+      if(Math.abs(dev)>=0.05){ $('ne'+i).textContent='読み違い？'; cell.className='nr chk'+(hasTol?' ng':''); mis.push(i); }
+      else{
+        $('ne'+i).textContent=um0(dev);
+        if(hasTol) cell.className='nr '+(du<=tol?'ok':'ng');
+      }
+    }
+
+    /* まとめ */
+    if(rows.length){
+      var sum=0, mx=-1e9, mn=1e9, worst=rows[0];
+      for(i=0;i<rows.length;i++){
+        sum+=rows[i].d; if(rows[i].d>mx) mx=rows[i].d; if(rows[i].d<mn) mn=rows[i].d;
+        if(Math.abs(rows[i].dev)>Math.abs(worst.dev)) worst=rows[i];
+      }
+      var avg=sum/rows.length;
+      $('vAvg').textContent=avg.toFixed(4); $('sAvg').textContent='mm（'+rows.length+' か所の平均）';
+      $('vAvgD').textContent=um1(avg-pb);
+      $('vMaxD').textContent=um0(worst.dev); $('sMaxD').textContent='No.'+worst.i+'（理論との差）';
+      if(rows.length>1){ $('vRng').textContent=(mx-mn).toFixed(3); $('sRng').textContent='mm（最大 '+mx.toFixed(3)+'／最小 '+mn.toFixed(3)+'）'; }
+      else{ $('vRng').textContent='―'; $('sRng').textContent='最大 − 最小'; }
+    }else{
+      $('vAvg').textContent='―'; $('sAvg').textContent='差の平均'; $('vAvgD').textContent='―';
+      $('vMaxD').textContent='―'; $('sMaxD').textContent='理論との差'; $('vRng').textContent='―'; $('sRng').textContent='最大 − 最小';
+    }
+
+    /* 知らせ */
+    if(mis.length) warn.push('No.'+mis.join('・No.')+' の差が理論値から 0.05mm 以上離れています。<b>0.5mm の目盛りの読み落とし</b>や、またぐ枚数の数え違いを確かめてください（平均・ばらつきには入っています）。');
+    if(badA.length) warn.push(kL+'枚の欄（No.'+badA.join('・')+'）の値が、'+kL+'枚またぎの理論値 '+Wa.toFixed(3)+' から pb の半分以上離れています。<b>またいだ枚数</b>と読みを確かめてください。');
+    if(badB.length) warn.push(kb+'枚の欄（No.'+badB.join('・')+'）の値が、'+kb+'枚またぎの理論値 '+Wb.toFixed(3)+' から pb の半分以上離れています。<b>またいだ枚数</b>と読みを確かめてください。');
+    if(nRaw!==n&&$('fN').value.replace(/\s/g,'')!=='') warn.push('測る位置の数は 1〜12 で入れてください（いまは '+n+' 行を表示）。');
+    if(kOk){
+      var rb=m*z*Math.cos(aRad)/2, da=m*(z+2+2*x), db=2*rb;
+      var dca=2*Math.sqrt(rb*rb+Wa*Wa/4), dcb=2*Math.sqrt(rb*rb+Wb*Wb/4);
+      if(dca>=da-0.3*m) warn.push(kL+'枚またぎでは、測定子の当たる所（直径 '+dca.toFixed(2)+'）が歯先（'+da.toFixed(2)+'）に近すぎます。k を1つ減らすか、面取りに当たっていないか確かめてください。');
+      if(dcb<=db+0.1*m) warn.push(kb+'枚またぎでは、測定子の当たる所が基礎円（歯元）に近すぎます。k を1つ増やしてください。');
+      if(kb===2) info.push('2枚またぎは測定子が歯底の近くに当たり、測りにくいことがあります。歯数に余裕があれば k を1つ増やす方法もあります。');
+    }
+    var wh='', j;
+    for(j=0;j<warn.length;j++) wh+='<div class="npwarn">'+warn[j]+'</div>';
+    for(j=0;j<info.length;j++) wh+='<div class="npinfo">'+info[j]+'</div>';
+    $('npWarn').innerHTML=wh;
+
+    if(!base){
+      if(isNaN(m)||isNaN(z)) setStatus('m・z を入力してください',false);
+      else if(!(m>0)) setStatus('モジュール m を入力してください',false);
+      else if(z<5) setStatus('歯数 z は 5 以上の整数で入力してください',true);
+      else if(!(a>0&&a<45)) setStatus('圧力角 α は 0°〜45° の間で入力してください',true);
+      else setStatus('転位係数 x を確かめてください',true);
+    }else if(!kOk){
+      setStatus('またぎ歯数 k は 3〜'+(z-1)+' の整数で入力してください（k−1 枚も測るため）',true);
+    }else{
+      var st=(kMode==='auto'&&kraw!=null)? ('自動：ちょうどよいまたぎ歯数 '+kraw.toFixed(2)+' をはさんで '+kL+' 枚と '+kb+' 枚') : (kL+' 枚と '+kb+' 枚（手動）');
+      setStatus(st,false);
+    }
+
+    judge(rows,hasTol?tol:NaN);
+    drawFig(kOk? {m:m,z:z,a:aRad,x:x,k:kL,pb:pb,Wa:Wa,Wb:Wb} : null);
+  }
+
+  /* ── 合否：行ごとの理論との差を点で並べる ── */
+  function judge(rows,tol){
+    var svg=$('barSvg'), r=$('jRes'), dd=$('jDelta'), h='', i;
+    if(!rows.length){ svg.innerHTML=''; r.className='res none'; r.textContent='許容差と測った値を入れると判定します'; dd.textContent=''; return; }
+    var lim=isFinite(tol)? tol : 0, big=lim;
+    for(i=0;i<rows.length;i++) big=Math.max(big,Math.abs(rows[i].dev*1000));
+    if(big<3) big=3;
+    var R=big*1.25, X0=22, X1=278, XC=(X0+X1)/2;
+    function px(u){ return XC+u/R*(X1-XC); }
+    h+='<line x1="'+X0+'" y1="38" x2="'+X1+'" y2="38" stroke="#D5DDE2" stroke-width="2"/>';
+    if(isFinite(tol)){
+      h+='<rect x="'+px(-tol).toFixed(1)+'" y="30" width="'+Math.max(2,px(tol)-px(-tol)).toFixed(1)+'" height="16" rx="3" fill="#DFF1E6" stroke="#1E9E5A" stroke-width="1"/>';
+      h+='<text x="'+(px(-tol)-1).toFixed(1)+'" y="58" font-size="8.5" fill="#1E9E5A" text-anchor="end">−'+tol+'</text>';
+      h+='<text x="'+(px(tol)+1).toFixed(1)+'" y="58" font-size="8.5" fill="#1E9E5A">+'+tol+'</text>';
+    }
+    h+='<line x1="'+XC+'" y1="26" x2="'+XC+'" y2="50" stroke="#8FA2AF" stroke-width="1.5" stroke-dasharray="3 2"/>';
+    h+='<text x="'+XC+'" y="70" font-size="8.5" fill="#8FA2AF" text-anchor="middle">理論 0µm（± は µm）</text>';
+    var nOut=0, worst=rows[0];
+    for(i=0;i<rows.length;i++){
+      var u=rows[i].dev*1000, uu=Math.round(Math.abs(u)), ok=isFinite(tol)? (uu<=tol) : true;
+      if(!ok) nOut++;
+      if(Math.abs(rows[i].dev)>Math.abs(worst.dev)) worst=rows[i];
+      var xp=px(Math.max(-R,Math.min(R,u))), c=isFinite(tol)? (ok?'#1E9E5A':'#C9342A') : '#1F3341';
+      h+='<circle cx="'+xp.toFixed(1)+'" cy="38" r="4" fill="'+c+'" fill-opacity=".85" stroke="#fff" stroke-width="1"/>';
+      h+='<text x="'+xp.toFixed(1)+'" y="'+(i%2? 24 : 17)+'" font-size="8" font-weight="700" fill="'+c+'" text-anchor="middle">'+rows[i].i+'</text>';
+    }
+    svg.innerHTML=h;
+    if(!isFinite(tol)){ r.className='res none'; r.textContent='許容差を入れると判定します'; dd.textContent='いちばん外れた No.'+worst.i+'：'+um0(worst.dev); return; }
+    r.className='res '+(nOut? 'ng':'ok'); r.textContent=nOut? '範囲外' : '合格';
+    dd.textContent=nOut? (rows.length+' か所中 '+nOut+' か所が ±'+tol+'µm の外（最大 No.'+worst.i+' '+um0(worst.dev)+'）') : (rows.length+' か所すべて ±'+tol+'µm の内（最大 No.'+worst.i+' '+um0(worst.dev)+'）');
+  }
+
+  /* ── 図：歯形（インボリュート）を計算で描く ── */
+  function drawFig(o){
+    var sample=false;
+    if(!o){ var aS=20*Math.PI/180; o={m:2,z:30,a:aS,x:0,k:4}; o.pb=Math.PI*2*Math.cos(aS); o.Wa=Wof(2,30,aS,0,4); o.Wb=Wof(2,30,aS,0,3); sample=true; }
+    var m=o.m, z=o.z, a=o.a, x=o.x, k=o.k, pb=o.pb;
+    var r=m*z/2, rb=r*Math.cos(a), ra=r+m*(1+x), rf=r-m*(1.25-x), tau=2*Math.PI/z;
+    var psi=Math.PI/(2*z)+invF(a)+2*x*Math.tan(a)/z;
+    function hAng(R){ return psi-invF(Math.acos(Math.min(1,rb/R))); }
+    var rT=ra, lo, hi, md, it;
+    if(hAng(ra)<0){ lo=rb; hi=ra; for(it=0;it<40;it++){ md=(lo+hi)/2; if(hAng(md)>0) lo=md; else hi=md; } rT=lo; }
+    var rS=Math.max(rf,rb);
+    var xL=-o.Wb/2, xR1=o.Wb/2, xR2=o.Wb/2+pb;
+    var xMin=xL-0.55*pb, xMax=xR2+0.55*pb, xc=(xMin+xMax)/2, xe=Math.max(Math.abs(xMin),Math.abs(xMax));
+    var yBot=(xe<rf)? Math.sqrt(rf*rf-xe*xe)-0.6*m : -0.2*rf;
+    var s=Math.min(300/(xMax-xMin),160/(ra-yBot));
+    function X(xx){ return (170+s*(xx-xc)).toFixed(1); }
+    function Y(yy){ return (76+s*(ra-yy)).toFixed(1); }
+    function P(R,th){ return [R*Math.cos(th),R*Math.sin(th)]; }
+    function tooth(j){
+      var ph=Math.PI/2-(j-k/2)*tau, pts=[], q, R, N=10;
+      if(rf<rb) pts.push(P(rf,ph+psi));
+      for(q=0;q<=N;q++){ R=rS+(rT-rS)*q/N; pts.push(P(R,ph+hAng(R))); }
+      var ht=hAng(rT);
+      for(q=1;q<4;q++) pts.push(P(rT,ph+ht-2*ht*q/4));
+      for(q=N;q>=0;q--){ R=rS+(rT-rS)*q/N; pts.push(P(R,ph-hAng(R))); }
+      if(rf<rb) pts.push(P(rf,ph-psi));
+      return {ph:ph, pts:pts};
+    }
+    var j, all=[], T={}, q2, h='';
+    for(j=-1;j<=k+2;j++){
+      T[j]=tooth(j);
+      if(j>-1){
+        var a0=T[j-1].ph-(rf<rb? psi : hAng(rf)), a1=T[j].ph+(rf<rb? psi : hAng(rf));
+        for(q2=1;q2<4;q2++) all.push(P(rf,a0+(a1-a0)*q2/4));
+      }
+      all=all.concat(T[j].pts);
+    }
+    function path(pts,close){ var d='', i; for(i=0;i<pts.length;i++) d+=(i?' L':'M')+X(pts[i][0])+','+Y(pts[i][1]); return d+(close?' Z':''); }
+    var first=all[0], lastP=all[all.length-1];
+    var body=all.concat([[lastP[0],yBot-2*m],[first[0],yBot-2*m]]);
+    h+='<defs><marker id="npAr" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 z" fill="#1F3341"/></marker>'
+      +'<marker id="npArR" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 z" fill="#D63426"/></marker></defs>';
+    h+='<path d="'+path(body,true)+'" fill="#E4EAEE" stroke="none"/>';
+    for(j=1;j<=k;j++) h+='<path d="'+path(T[j].pts,true)+'" fill="#CFE0EA" stroke="none"/>';
+    h+='<path d="'+path(all,false)+'" fill="none" stroke="#1F3341" stroke-width="1.5" stroke-linejoin="round"/>';
+    /* 基礎円 */
+    var bc=[], th0, th1, q3;
+    if(xMax<rb&&xMin>-rb){ th0=Math.acos(xMax/rb); th1=Math.acos(xMin/rb); for(q3=0;q3<=24;q3++) bc.push(P(rb,th0+(th1-th0)*q3/24)); }
+    if(bc.length) h+='<path d="'+path(bc,false)+'" fill="none" stroke="#3E6E8E" stroke-width="1" stroke-dasharray="5 3"/>';
+    /* 作用線（基礎円の接線 y = rb） */
+    h+='<line x1="'+X(xMin)+'" y1="'+Y(rb)+'" x2="'+X(xMax)+'" y2="'+Y(rb)+'" stroke="#D63426" stroke-width="1" stroke-dasharray="4 3"/>';
+    h+='<line x1="'+X(xR1)+'" y1="'+Y(rb)+'" x2="'+X(xR2)+'" y2="'+Y(rb)+'" stroke="#D63426" stroke-width="3.2"/>';
+    h+='<circle cx="'+X(0)+'" cy="'+Y(rb)+'" r="2.4" fill="#3E6E8E"/>';
+    /* 測る面（歯面に当たる所） */
+    var fl=0.7*m, cs=[[xL,'#5B707E'],[xR1,'#5B707E'],[xR2,'#5B707E']], c;
+    for(c=0;c<cs.length;c++){
+      h+='<line x1="'+X(cs[c][0])+'" y1="'+Y(rb-fl)+'" x2="'+X(cs[c][0])+'" y2="'+Y(rb+fl)+'" stroke="'+cs[c][1]+'" stroke-width="3" stroke-linecap="round"/>';
+      h+='<circle cx="'+X(cs[c][0])+'" cy="'+Y(rb)+'" r="2.6" fill="#D63426" stroke="#fff" stroke-width="1"/>';
+    }
+    /* 寸法 */
+    var y1=60, y2=38;
+    function ext(xx,yy){ return '<line x1="'+X(xx)+'" y1="'+Y(rb+fl)+'" x2="'+X(xx)+'" y2="'+(yy-5)+'" stroke="#8FA2AF" stroke-width=".8" stroke-dasharray="2 2"/>'; }
+    h+=ext(xL,y2)+ext(xR1,y1)+ext(xR2,y2);
+    h+='<line x1="'+X(xL)+'" y1="'+y1+'" x2="'+X(xR1)+'" y2="'+y1+'" stroke="#1F3341" stroke-width="1.2" marker-start="url(#npAr)" marker-end="url(#npAr)"/>';
+    h+='<line x1="'+X(xR1)+'" y1="'+y1+'" x2="'+X(xR2)+'" y2="'+y1+'" stroke="#D63426" stroke-width="1.6" marker-start="url(#npArR)" marker-end="url(#npArR)"/>';
+    h+='<line x1="'+X(xL)+'" y1="'+y2+'" x2="'+X(xR2)+'" y2="'+y2+'" stroke="#1F3341" stroke-width="1.2" marker-start="url(#npAr)" marker-end="url(#npAr)"/>';
+    function lab(xx,yy,t,col,w){ return '<text x="'+X(xx)+'" y="'+(yy-3.5).toFixed(1)+'" font-size="11" font-weight="'+(w||600)+'" fill="'+col+'" text-anchor="middle" stroke="#fff" stroke-width="3.5" paint-order="stroke">'+t+'</text>'; }
+    h+=lab((xL+xR1)/2,y1,'W'+(k-1)+' '+o.Wb.toFixed(3),'#1F3341');
+    h+=lab((xR1+xR2)/2,y1,'pb '+pb.toFixed(3),'#D63426',800);
+    h+=lab((xL+xR2)/2,y2,'W'+k+' '+o.Wa.toFixed(3),'#1F3341');
+    /* 歯の番号 */
+    if(s*m*1.2>11){
+      for(j=1;j<=k;j++){
+        var pp=P((r+ra)/2-0.2*m,T[j].ph);
+        h+='<text x="'+X(pp[0])+'" y="'+(+Y(pp[1])+3).toFixed(1)+'" font-size="9" font-weight="700" fill="#8FA2AF" text-anchor="middle">'+j+'</text>';
+      }
+    }
+    h+='<text x="'+X(xMin)+'" y="'+(+Y(rb)+13).toFixed(1)+'" font-size="9" fill="#D63426" stroke="#E4EAEE" stroke-width="3" paint-order="stroke">作用線（基礎円の接線）</text>';
+    var top=sample? '図は例（m2・z30・4枚と3枚）。入れると歯形が変わります' : ('m'+m+'・z'+z+'・'+k+'枚と'+(k-1)+'枚（歯形は計算で描いています）');
+    h+='<text x="170" y="12" font-size="9.5" fill="#5B707E" text-anchor="middle">'+top+'</text>';
+    var HH=Math.max(170,Math.round(+Y(yBot)+18));   /* 歯数が多くて平たい歯車は、図の下の空きを詰める */
+    h+='<text x="12" y="'+(HH-6)+'" font-size="8.5" fill="#5B707E" stroke="#fff" stroke-width="3" paint-order="stroke">赤い点＝歯面に当たる所（No.1 から測る）　点線の円＝基礎円</text>';
+    $('fig').setAttribute('viewBox','0 0 340 '+HH);
+    $('fig').innerHTML=h;
+  }
+
+  /* ── 欄を離れたら、下3桁を補った値に書き換える ── */
+  function blurLow3(){
+    var el=this, ref=(el.id.charAt(1)==='A')? refA : refB;
+    if(!isLow3(el.value)||!isFinite(ref)) return;
+    var v=low3(el.value,ref); if(!isFinite(v)) return;
+    el.value=v.toFixed(3);
+    var ev; try{ ev=new Event('input',{bubbles:true}); }catch(e){ ev=document.createEvent('Event'); ev.initEvent('input',true,true); }
+    el.dispatchEvent(ev);
+  }
+
+  /* ── つなぎ ── */
+  var ids=['fM','fZ','fA','fX','fN','fTol'], q;
+  for(q=1;q<=NR;q++){ ids.push('wA'+q,'wB'+q); $('wA'+q).addEventListener('blur',blurLow3); $('wB'+q).addEventListener('blur',blurLow3); }
+  for(q=0;q<ids.length;q++) $(ids[q]).addEventListener('input',recalc);
+  $('fK').addEventListener('input',function(){ kMode='manual'; $('kAuto').classList.remove('on'); recalc(); });
+  $('kAuto').addEventListener('click',function(){ kMode='auto'; $('kAuto').classList.add('on'); recalc(); });
+  $('swOrdR').addEventListener('click',function(){ setOrder('r'); });
+  $('swOrdC').addEventListener('click',function(){ setOrder('c'); });
+  setOrder('r');
+  recalc();
+})();
+</script>
+
+<!-- ═══ 数字入力の補助（共通スニペット / 全ツール同一） ═══
+     ・数字キーパッド固定（inputmode）／全角数字・句点の自動半角化
+     ・数字以外（かな・英字・記号）の混入を自動で除去
+     ・± ボタン … 数字キーパッドに無いマイナスを入力
+     ・✕ ボタン … 欄をまとめて消去
+     ・「5 43」のような度分秒のスペース区切りはそのまま通します
+     ・DOM構造は変更しません（再描画するツールでも壊れません）        -->
+<style>
+  /* ═══ 自前キーボード（v72 / 全ツール共通）═══ */
+  /* ★v100まで、ここに<セレクタの無い断片>が残っていた（v72からの取りこぼし）。
+     CSSは「{ が来るまでがセレクタ」なので、その断片が次の規則まで飲み込み、
+     body.kbon .kt-aid ごと無効にしていた。v101で断片を削除。
+     ±の浮動バーは inputmode="none" のせいで元々作られず実害は無かったが、
+     規則が効かない状態は残さない。 */
+  body.kbon .kt-aid{display:none!important}   /* 共通の±浮動ボタンは重複するので隠す */
+
+  .kpad{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#EDF1F3;
+    border-top:2px solid var(--ink);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    display:none;-webkit-user-select:none;user-select:none;
+    box-shadow:0 -6px 18px rgba(31,51,65,.16)}
+  .kpad.on{display:block}
+  .kpHead{display:flex;align-items:center;gap:6px;padding:2px 2px 6px}
+  .kpName{flex:1;min-width:0;font-size:12px;font-weight:700;color:#1F3341;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpHead button.sep{margin-left:8px}
+  .kpHead button{flex:none;width:40px;height:32px;font:inherit;font-size:13px;
+    background:#fff;border:1px solid #C9D3DA;border-radius:7px;color:#1F3341;cursor:pointer}
+  .kpGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .kpGrid button{font:inherit;font-size:19px;font-weight:700;color:#1F3341;background:#fff;
+    border:1px solid #C9D3DA;border-radius:9px;min-height:46px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .kpGrid button:active{background:#DCE4E8}
+  .kpGrid button.fn{font-size:13px;font-weight:700;color:#5B707E;background:#F7F9FA}
+  .kpGrid button.go{background:var(--ink);color:#fff;border-color:var(--ink);font-size:14px}
+  .kpGrid button.del{color:var(--red)}
+  .kpGrid button.nx{font-size:13px;color:#1F3341;background:#F7F9FA}
+
+  /* ── 電卓（v97）──
+     計算モードのキーと式の帯は、ふだんは出さない。 */
+  .kpHead button.calcBtn{width:auto;padding:0 12px;font-weight:700}
+  .kpHead button.calcBtn[aria-pressed="true"]{background:#1F3341;color:#fff;border-color:#1F3341}
+  .kpCalc{display:none;align-items:baseline;gap:8px;background:#fff;
+    border:1px solid #C9D3DA;border-radius:8px;padding:7px 10px;margin:0 2px 6px;
+    min-height:34px;overflow:hidden}
+  .kpad.calcon .kpCalc{display:flex}
+    /* ★v97 は direction:rtl を入れていた。長い式で右端(いま打った側)を
+     見せるつもりだったが、この指定は<式の並びそのもの>を右から左にする。
+     100÷2 が 2÷100 に見え、割り算で取り違える。実機で発覚(v98)。
+     並びは必ず左から右。長い式は JS で右端へスクロールさせる。 */
+  .kpExp{flex:1;min-width:0;font-size:17px;font-weight:700;color:#1F3341;
+    text-align:left;white-space:nowrap;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .kpExp::-webkit-scrollbar{display:none}
+  .kpEq{flex:none;font-size:12px;color:#5B707E}
+  .kpEq.bad{color:#B23B2E;font-weight:700}
+  .kpGrid button.cop{display:none}
+  .kpad.calcon .kpGrid button.cop{display:block}
+  .kpad.calcon .kpGrid button.ceq{grid-column:span 4;background:var(--ink);color:#fff;
+    border-color:var(--ink);font-size:14px}
+  .kpad.calcon .kpGrid button.ceq:disabled{background:#C9D3DA;border-color:#C9D3DA;color:#F2F6F8}
+  .kpGrid button.cop{font-size:20px;font-weight:700;color:#1F3341;background:#F7F9FA}
+  /* v99: 計算モードのあいだだけ意味が変わるキー */
+  .kpGrid button.ceq2{font-size:22px;font-weight:700;color:#fff;background:var(--ink);
+    border-color:var(--ink)}
+  .kpGrid button.ceq2:disabled{background:#C9D3DA;border-color:#C9D3DA;color:#F2F6F8}
+  .kpHead button.paren{font-size:20px;font-weight:700;color:#1F3341}
+
+  /* ── 計算モードは<色＋文字＋形>の3つで示す（v100）──
+     色だけに頼らない。手袋・明るい工場・画面の見え方は人によって違う。
+       色 … キーボードの帯全体を濃紺にする
+       文字 … 見出しに「電卓」、「計算」ボタンが反転、式の帯が出る
+       形 … ＝ と ( ) が現れる（キーの並びが変わる） */
+  .kpad.calcon{background:#1F3341;border-top-color:#0E1B24}
+  .kpad.calcon .kpHead{color:#F2F6F8}
+  .kpad.calcon .kpName{color:#F2F6F8}
+  .kpad.calcon .kpHead button{background:#33506A;border-color:#4A6B87;color:#F2F6F8}
+  .kpad.calcon .kpHead button.calcBtn[aria-pressed="true"]{background:#F2F6F8;color:#1F3341;border-color:#F2F6F8}
+  .kpad.calcon .kpHead button.paren{color:#fff}
+  .kpad.calcon .kpCalc{border-color:#4A6B87}
+  .kpad.calcon .kpGrid button{border-color:#4A6B87}
+  .kpad.calcon .kpGrid button.cop{background:#33506A;color:#fff;border-color:#4A6B87}
+
+  /* ── 電卓を常に出しておくボタン（v98）──
+     置き場所はトップの設定で選ぶ。キーボードが開いているあいだは隠す
+     （キーボードの上にも「計算」があるので二重になり、指の下にも来る）。 */
+  .calcFab{position:fixed;z-index:55;display:none;align-items:center;gap:6px;
+    font:inherit;font-size:13px;font-weight:700;color:#fff;background:#1F3341;
+    border:2px solid #fff;border-radius:999px;padding:11px 16px;min-height:48px;
+    box-shadow:0 3px 12px rgba(31,51,65,.28);cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .calcFab:active{background:#33506A}
+  .calcFab.br{display:flex;right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  .calcFab.bl{display:flex;left:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  .calcFab.tr{display:flex;right:14px;top:14px}
+  .calcFab.tl{display:flex;left:14px;top:14px}
+  /* 下のバー: 画面いっぱいの帯。body の下余白は JS で確保する。 */
+  .calcFab.bar{display:flex;left:0;right:0;bottom:0;justify-content:center;
+    border-radius:0;border:none;border-top:2px solid #33506A;
+    padding:13px 16px calc(13px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(31,51,65,.18)}
+  .calcFab .cfIco{font-size:16px;line-height:1}
+  body.kbon-open .calcFab, .kpad.on ~ .calcFab{display:none !important}
+  @media print{.calcFab{display:none !important}}
+
+  /* 大きさの切替（v70／v74で見直し）。押しやすさは端末と手袋で変わるので端末ごとに選ぶ。
+     v74: 40px の「小」は手袋で押しにくく使われないため廃止し、上に「特大」を足した。
+          中=46px(旧 中) / 大=56px(旧 大) / 特大=66px(新規)。
+          保存値 "s" は loadSize() で "m" に引き上げる(端末に残っていても小に戻らない)。 */
+  .kpad.kp-m .kpGrid{gap:5px}
+  .kpad.kp-m .kpGrid button{min-height:46px;font-size:19px}
+  .kpad.kp-l .kpGrid{gap:6px}
+  .kpad.kp-l .kpGrid button{min-height:56px;font-size:22px}
+  .kpad.kp-l .kpGrid button.fn,.kpad.kp-l .kpGrid button.nx{font-size:14px}
+  .kpad.kp-l .kpGrid button.go{font-size:15px}
+  .kpad.kp-l .kpHead button{height:36px;width:44px}
+  .kpad.kp-l .kpName{font-size:13px}
+  .kpad.kp-xl .kpGrid{gap:7px}
+  .kpad.kp-xl .kpGrid button{min-height:66px;font-size:26px;border-radius:11px}
+  .kpad.kp-xl .kpGrid button.fn,.kpad.kp-xl .kpGrid button.nx{font-size:15px}
+  .kpad.kp-xl .kpGrid button.go{font-size:16px}
+  .kpad.kp-xl .kpHead button{height:40px;width:48px;font-size:15px}
+  .kpad.kp-xl .kpName{font-size:14px}
+  .kt-aid{
+    position:absolute;z-index:9998;display:none;gap:4px;
+    background:#1F3341;border-radius:8px;padding:3px;
+    box-shadow:0 3px 10px rgba(0,0,0,.28);
+  }
+  .kt-aid.on{display:flex}
+  .kt-aid button{
+    -webkit-appearance:none;appearance:none;border:none;
+    background:#2C4353;color:#fff;font:inherit;font-size:14px;font-weight:700;
+    line-height:1;padding:8px 12px;border-radius:5px;cursor:pointer;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  .kt-aid button:active{background:#D63426}
+  @media print{.kt-aid{display:none !important}}
+</style>
+<script>
+(function(){
+  "use strict";
+
+  /* ── 対象の判定 ── */
+  function mode(el){
+    return (el && el.tagName==="INPUT" && !el.readOnly && !el.disabled)
+      ? (el.getAttribute("inputmode")||"") : "";
+  }
+  function isNum(el){ var m=mode(el); return m==="decimal"||m==="numeric"; }
+  function isDec(el){ return mode(el)==="decimal"; }
+
+  /* ── 全角→半角（かなキーボードで打たれた場合の救済） ── */
+  function toHalf(v){
+    return v
+      .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-65248); })
+      .replace(/[．。･・]/g, ".")
+      .replace(/[－−―ーｰ‐–—]/g, "-")
+      .replace(/[\u3000]/g, " ");
+  }
+
+  /* ── 数字だけに整える（空白区切りは温存＝度分秒入力を壊さない） ── */
+  function clean(v, dec){
+    var toks = toHalf(v).split(" "), out = [], i, t, neg, k;
+    for(i=0;i<toks.length;i++){
+      t = toks[i];
+      neg = (i===0) && t.charAt(0)==="-";
+      t = t.replace(/[^0-9.]/g, "");
+      if(!dec) t = t.replace(/\./g, "");
+      else {
+        k = t.indexOf(".");
+        if(k>=0) t = t.slice(0,k+1) + t.slice(k+1).replace(/\./g,"");
+      }
+      out.push((neg?"-":"") + t);
+    }
+    return out.join(" ");
+  }
+
+  /* ── 入力の監視（捕捉フェーズ＝各ツールの計算処理より先に整える） ── */
+  document.addEventListener("input", function(e){
+    var el = e.target;
+    if(!isNum(el)) return;
+    var v = el.value, c = clean(v, isDec(el));
+    if(c === v) return;
+    var p = el.selectionStart, d = v.length - c.length;
+    el.value = c;
+    try{ el.setSelectionRange(Math.max(0,p-d), Math.max(0,p-d)); }catch(err){}
+  }, true);
+
+  /* ── ± / ✕ の浮動ボタン（DOMを包まないので再描画に強い） ── */
+  var bar=null, cur=null, sign=null;
+
+  function notify(el){
+    var ev;
+    try{ ev = new Event("input", {bubbles:true}); }
+    catch(err){ ev = document.createEvent("Event"); ev.initEvent("input", true, false); }
+    el.dispatchEvent(ev);
+    try{ ev = new Event("change", {bubbles:true}); }
+    catch(err){ ev = document.createEvent("Event"); ev.initEvent("change", true, false); }
+    el.dispatchEvent(ev);
+  }
+  /* 押した瞬間に実行する。既定動作を止めることで入力欄のフォーカス（＝
+     数字キーパッド）を保ったまま操作でき、ゴーストクリックも防げる。   */
+  function act(e){
+    e.preventDefault();
+    var b = e.target, a, v;
+    while(b && b !== bar && b.tagName !== "BUTTON") b = b.parentNode;
+    if(!b || b === bar || !cur) return;
+    a = b.getAttribute("data-a");
+    if(a === "clr") cur.value = "";
+    else {
+      v = cur.value;
+      cur.value = (v.charAt(0) === "-") ? v.slice(1) : ("-" + v);
+    }
+    notify(cur);
+    try{ cur.focus(); }catch(err){}
+    place();
+  }
+
+  function build(){
+    bar = document.createElement("div");
+    bar.className = "kt-aid";
+    bar.innerHTML =
+      '<button type="button" data-a="sign" aria-label="符号を反転">±</button>'+
+      '<button type="button" data-a="clr" aria-label="この欄を消去">✕</button>';
+    document.body.appendChild(bar);
+    sign = bar.querySelector('[data-a="sign"]');
+    if(window.PointerEvent){
+      bar.addEventListener("pointerdown", act);
+    } else {
+      bar.addEventListener("mousedown", act);
+      bar.addEventListener("touchstart", act, {passive:false});
+    }
+  }
+
+  function hide(){ if(bar) bar.className = "kt-aid"; cur = null; }
+
+  function place(){
+    if(!cur || !bar) return;
+    if(!document.contains(cur)){ hide(); return; }   /* 再描画で消えた場合 */
+    bar.className = "kt-aid on";
+    var r = cur.getBoundingClientRect();
+    var bw = bar.offsetWidth, bh = bar.offsetHeight;
+    var top = r.top - bh - 6;
+    if(top < 4) top = r.bottom + 6;
+    var left = r.right - bw;
+    if(left < 4) left = 4;
+    bar.style.left = (left + (window.pageXOffset||0)) + "px";
+    bar.style.top  = (top  + (window.pageYOffset||0)) + "px";
+  }
+
+  document.addEventListener("focusin", function(e){
+    if(!isNum(e.target)){ hide(); return; }
+    cur = e.target;
+    if(!bar) build();
+    sign.style.display = isDec(cur) ? "" : "none";   /* 整数欄には ± を出さない */
+    place();
+  });
+  document.addEventListener("focusout", function(){
+    setTimeout(function(){ if(document.activeElement !== cur) hide(); }, 0);
+  });
+  window.addEventListener("scroll", function(){ if(cur) place(); }, true);
+  window.addEventListener("resize", function(){ if(cur) place(); });
+})();
+</script>
+<script>
+(function(){
+  function fire(el,t){
+    try{ el.dispatchEvent(new Event(t,{bubbles:true})); }
+    catch(e){ var ev=document.createEvent('Event'); ev.initEvent(t,true,true); el.dispatchEvent(ev); }
+  }
+  function clickText(within,text){
+    var cont = within ? document.querySelector(within) : document;
+    if(!cont) return;
+    var all=cont.querySelectorAll('button,[class*="chip"],span,a,div,li'), target=String(text), j,e;
+    for(j=0;j<all.length;j++){
+      e=all[j];
+      if(e.textContent.trim()===target && (e.children.length===0 || e.tagName==='BUTTON')){ e.click(); return; }
+    }
+  }
+  window.tryExample=function(btn){
+    var raw=btn.getAttribute('data-ex'); if(!raw) return;
+    var cfg; try{ cfg=JSON.parse(raw); }catch(e){ return; }
+    var steps=cfg.set||[], i, it, el, k, fns, f, fn;
+    for(i=0;i<steps.length;i++){
+      it=steps[i];
+      if(it.click){ var c=document.querySelector(it.click); if(c) c.click(); continue; }
+      if(it.clickText){ clickText(it.within, it.clickText); continue; }
+      if(it.setState){ if(window.S){ for(k in it.setState){ window.S[k]=it.setState[k]; } }
+        fns=(it.apply||'').split(';'); for(f=0;f<fns.length;f++){ fn=fns[f].replace(/^\s+|\s+$/g,''); if(fn && typeof window[fn]==='function'){ try{ window[fn](); }catch(e){} } }
+        continue; }
+      el = it.sel ? document.querySelector(it.sel) : document.getElementById(it.id);
+      if(!el) continue;
+      el.value=String(it.v);
+      fire(el, el.tagName==='SELECT' ? 'change' : 'input');
+    }
+    var gd=btn; while(gd && !(gd.classList && gd.classList.contains('guide'))) gd=gd.parentNode;
+    if(gd) gd.open=false;
+    var fig=document.querySelector('svg#fig, svg#dwg, figure svg, #fig, #dwg');
+    if(fig && fig.scrollIntoView) fig.scrollIntoView({behavior:'smooth',block:'center'});
+  };
+})();
+</script>
+
+<script>
+/* ═══ 一括消去の共通処理（全ツール共通 / 確認ダイアログは使いません）═══
+     1回目 … ボタンが「もう一度押すと消去」に変わります（3秒で自動解除）
+     2回目 … 最初の状態に戻します
+     ※ 確認ポップアップ（ダイアログ）はPWA等で無効化されるため使いません      */
+(function(){
+  "use strict";
+  var KEY = "";   /* このツールは保存を持たないため、再読み込みだけで初期状態に戻ります */
+  window.armClear = function(btn){
+    if(!btn || !btn.getAttribute) return;
+    if(!btn.getAttribute("data-armed")){
+      btn.setAttribute("data-armed","1");
+      if(!btn.getAttribute("data-lbl")) btn.setAttribute("data-lbl", btn.textContent);
+      btn.textContent = "もう一度押すと消去";
+      if(btn.classList) btn.classList.add("arm");
+      setTimeout(function(){
+        if(btn.getAttribute("data-armed")){
+          btn.removeAttribute("data-armed");
+          btn.textContent = btn.getAttribute("data-lbl");
+          if(btn.classList) btn.classList.remove("arm");
+        }
+      }, 3000);
+      return;
+    }
+    btn.removeAttribute("data-armed");
+    if(btn.classList) btn.classList.remove("arm");
+    if(btn.getAttribute("data-lbl")) btn.textContent = btn.getAttribute("data-lbl");
+    if(KEY){ try{ localStorage.removeItem(KEY); }catch(e){} }
+    try{ location.reload(); }catch(e){}
+  };
+})();
+</script>
+<style>
+/* ═══ 記入例（薄字）を入力値と見分ける（v57 / 全ツール共通）═══
+     薄字が入力値と同じ書体（太字・大きめ・右寄せ）で出ていたため、
+     入力済みに見えていた。色の濃さだけだと現場の照明や斜めからの視認で差が消えるので、
+     太さ・大きさ・傾きも変えて別物にする。                                    */
+::placeholder{color:#AEBBC4;font-weight:400;font-size:.82em;font-style:italic;opacity:1}
+::-webkit-input-placeholder{color:#AEBBC4;font-weight:400;font-size:.82em;font-style:italic;opacity:1}
+::-moz-placeholder{color:#AEBBC4;font-weight:400;font-size:.82em;font-style:italic;opacity:1}
+/* 未入力の欄は下線を破線に（入っている欄＝実線）。入力中は元の色を邪魔しない。 */
+input.kt-empty:not(:focus){border-bottom-style:dashed !important;border-bottom-color:#C2CED6 !important}
+td input.kt-empty:not(:focus){border-style:dashed !important;border-color:#C9D3DA !important}
+</style>
+<script>
+/* ═══ 未入力の欄に印をつける（v57 / 全ツール共通）═══
+     数字を入れる欄（inputmode 付き）だけを対象にする。
+     行を作り直すツールがあるので、DOMの変化も見張って付け直す。            */
+(function(){
+  "use strict";
+  function hasCls(el){ return (" "+(el.className||"")+" ").indexOf(" kt-empty ")>=0; }
+  function mark(el){
+    if(!el||el.tagName!=="INPUT") return;
+    if(!el.getAttribute("inputmode")) return;
+    if(el.readOnly||el.disabled) return;
+    var empty=((el.value||"").replace(/\s/g,"")==="");
+    var has=hasCls(el);
+    if(empty&&!has) el.className=((el.className||"")+" kt-empty").replace(/^\s+/,"");
+    else if(!empty&&has) el.className=(" "+el.className+" ").replace(" kt-empty "," ").replace(/^\s+|\s+$/g,"");
+  }
+  function scan(){
+    var ns=document.getElementsByTagName("input"),i;
+    for(i=0;i<ns.length;i++) mark(ns[i]);
+  }
+  /* 捕捉フェーズ＝打った欄をすぐ反映。浮上フェーズ＝ツールが行を作り直した後に拾う。 */
+  document.addEventListener("input",function(e){ mark(e.target); },true);
+  document.addEventListener("input",scan,false);
+  document.addEventListener("change",scan,false);
+  document.addEventListener("click",scan,false);
+  if(window.MutationObserver){
+    try{
+      new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+    }catch(e){}
+  }
+  scan();
+  setTimeout(scan,0);
+})();
+</script>
+
+<!-- 電卓を常に出しておくボタン（v98）。置き場所はトップの設定で選ぶ。 -->
+<button type="button" class="calcFab off" id="calcFab" aria-label="電卓を開く">
+  <span class="cfIco">🖩</span><span class="cfTxt">電卓</span>
+</button>
+
+<div class="kpad" id="kpad" aria-hidden="true">
+  <div class="kpHead">
+    <span class="kpName" id="kpName">—</span>
+    <button type="button" data-a="left" aria-label="1つ左へ">←</button>
+    <button type="button" data-a="right" aria-label="1つ右へ">→</button>
+    <button type="button" data-a="prev" class="sep" aria-label="前の欄">▲</button>
+    <button type="button" data-a="next" aria-label="次の欄">▼</button>
+    <button type="button" data-a="calc" id="kpCalcBtn" class="sep calcBtn" aria-pressed="false" aria-label="電卓を使う">計算</button>
+  </div>
+  <!-- 計算モードの式（v97）。ここに出るあいだ、欄の数字は変わらない。 -->
+  <div class="kpCalc" id="kpCalc" aria-live="polite">
+    <span class="kpExp" id="kpExp">0</span>
+    <span class="kpEq" id="kpEqv"></span>
+  </div>
+  <div class="kpGrid" id="kpGrid">
+    <button type="button" data-a="d" data-v="7">7</button>
+    <button type="button" data-a="d" data-v="8">8</button>
+    <button type="button" data-a="d" data-v="9">9</button>
+    <button type="button" data-a="bs" class="fn del">⌫</button>
+    <button type="button" data-a="d" data-v="4">4</button>
+    <button type="button" data-a="d" data-v="5">5</button>
+    <button type="button" data-a="d" data-v="6">6</button>
+    <button type="button" data-a="clr" class="fn">C</button>
+    <button type="button" data-a="d" data-v="1">1</button>
+    <button type="button" data-a="d" data-v="2">2</button>
+    <button type="button" data-a="d" data-v="3">3</button>
+    <button type="button" data-a="next" class="fn nx">次へ ▼</button>
+    <button type="button" data-a="sign" class="fn">±</button>
+    <button type="button" data-a="d" data-v="0">0</button>
+    <button type="button" data-a="d" data-v=".">.</button>
+    <button type="button" data-a="done" class="go">閉じる</button>
+    <!-- 計算モードのときだけ出る（v97） -->
+    <button type="button" data-a="op" data-v="÷" class="cop">÷</button>
+    <button type="button" data-a="op" data-v="×" class="cop">×</button>
+    <button type="button" data-a="op" data-v="-" class="cop">−</button>
+    <button type="button" data-a="op" data-v="+" class="cop">＋</button>
+    <button type="button" data-a="eq" class="cop ceq">＝ この欄に入れる</button>
+  </div>
+</div>
+<script>
+/* ═══ 自前キーボード（v72 / 全ツール共通）═══
+   狙い: 機種やOSでキーボードが違う問題をなくす。押しやすい大きさにする。
+        「空白」キーを自分で置けるので、度分入力（5 43）も打てる。
+   要点:
+   ・OS のキーボードを出さないために inputmode="none" にする。
+     元の inputmode は data-im に退避し、OS標準へ戻すときに復元する。
+   ・押した瞬間に preventDefault してフォーカスを奪わない
+     （奪うと欄が閉じてしまう。共通の±浮動ボタンと同じ考え方）。
+   ・穴の欄は後から増えるので、focusin の委譲で拾う。
+   ・入力後に input イベントを投げる（oninput="calc()" を動かすため）。 */
+(function(){
+  "use strict";
+  /* 保存キーはツール名を含めない＝<全ツール共通>。
+     キーの大きさも使う／使わないも、手と手袋と端末で決まるもので、
+     ツールごとに変わる理由がない。同じサイト内なら保存先は共通なので、
+     このキー名にしておけば他ツールへ広げたとき移行作業が要らない。 */
+  var KEY="kensa-kbd";
+  var ZKEY="kensa-kbd-size";
+  var OLDKEY="kensa-kbd-27", OLDZKEY="kensa-kbd-27-size";   /* v70以前からの引き継ぎ */
+  /* 切替のボタンはこのツールには無い。設定はポータル(トップ)の一番下でまとめて行う。
+     一度きりの設定のために全ツールの画面を長くしないため（v72）。 */
+  var pad=document.getElementById("kpad");
+  var grid=document.getElementById("kpGrid");
+  var head=pad?pad.querySelector(".kpHead"):null;
+  var nameEl=document.getElementById("kpName");
+  if(!pad||!grid) return;
+  var cur=null, on=true, size="m";
+
+  /* ── キーの音（v73／音量は v76）──
+     Web Audio で端末の中だけで作る短い電子音（音声ファイルなし・送信なし）。
+     既定は鳴らさない。設定はトップの「キーボードの設定」（保存キー kensa-kbd-snd、
+     音も「人と端末」の性質なのでツール名は含めない）。
+     AudioContext はユーザー操作の中で初回に作る（iOS の自動再生制限のため）。
+     注意: iOS はマナーモード中は Web Audio ごと消音される（仕様。故障ではない）。 */
+  var SKEY="kensa-kbd-snd";
+  /* 保存値は "0"=鳴らさない / "s"=小 / "m"=中 / "l"=大（v76）。
+     v75以前の "1"（＝鳴らす。音が小さいという指摘があった）は「大」として読む。
+     数字と英字で世代が見分けられるので、新旧の取り違えが起きない。 */
+  var SVOL={s:0.20,m:0.40,l:0.70};
+  var svol=0;
+  try{
+    var sv0=localStorage.getItem(SKEY);
+    if(sv0==="1") svol=SVOL.l;                 /* v75以前からの引き継ぎ */
+    else if(SVOL[sv0]) svol=SVOL[sv0];
+  }catch(e){}
+  var sndCtx=null;
+  function beep(){
+    if(!svol) return;
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      if(!sndCtx) sndCtx=new AC();
+      if(sndCtx.state==="suspended"&&sndCtx.resume) sndCtx.resume();
+      var t=sndCtx.currentTime;
+      var o=sndCtx.createOscillator(), gg=sndCtx.createGain();
+      /* 三角波（v76）。サイン波は倍音がなく、スマホの小さいスピーカーでは
+         同じ振幅でも小さく聞こえるため差し替えた。高さは従来どおり C6。 */
+      o.type="triangle"; o.frequency.value=1046.5;
+      gg.gain.setValueAtTime(0.0001,t);
+      gg.gain.exponentialRampToValueAtTime(svol,t+0.006);
+      gg.gain.exponentialRampToValueAtTime(0.0001,t+0.090);   /* 90ms */
+      o.connect(gg); gg.connect(sndCtx.destination);
+      o.start(t); o.stop(t+0.105);
+    }catch(e){}
+  }
+
+
+  function load(){
+    try{
+      var v=localStorage.getItem(KEY);
+      if(v===null){                        /* 旧キーがあれば引き継ぐ */
+        var o=localStorage.getItem(OLDKEY);
+        if(o!==null){ localStorage.setItem(KEY,o); localStorage.removeItem(OLDKEY); v=o; }
+      }
+      return v===null? true : v==="1";
+    }catch(e){ return true; }
+  }
+  function save(){ try{ localStorage.setItem(KEY,on?"1":"0"); }catch(e){} }
+  function loadSize(){
+    try{
+      var v=localStorage.getItem(ZKEY);
+      if(v===null){                        /* 旧キーがあれば引き継ぐ */
+        var o=localStorage.getItem(OLDZKEY);
+        if(o!==null){ localStorage.setItem(ZKEY,o); localStorage.removeItem(OLDZKEY); v=o; }
+      }
+      if(v==="s"){ v="m"; localStorage.setItem(ZKEY,v); }   /* v74: 小は廃止→中へ */
+      return (v==="m"||v==="l"||v==="xl")? v : "m";
+    }catch(e){ return "m"; }
+  }
+  function saveSize(){ try{ localStorage.setItem(ZKEY,size); }catch(e){} }
+  function applySize(){
+    pad.className=(pad.className.indexOf("on")>=0? "kpad on ":"kpad ")+"kp-"+size+
+      (pad.className.indexOf("calcon")>=0? " calcon":"");
+    /* 高さが変わるので、開いているなら下の余白を取り直す */
+    if(pad.className.indexOf("on")>=0) document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+  }
+
+  function targets(){
+    var all=document.querySelectorAll("input"), out=[], i, el, im;
+    for(i=0;i<all.length;i++){
+      el=all[i];
+      /* 退避した data-im を先に見る。inputmode は "none" に差し替わっているため、
+         先に読むと対象が1つも見つからず、▲▼ の移動ができなくなる。 */
+      im=el.getAttribute("data-im")||el.getAttribute("inputmode")||"";
+      if((im==="decimal"||im==="numeric") && !el.disabled && !el.readOnly && el.offsetParent!==null) out.push(el);
+    }
+    return out;
+  }
+  /* OS のキーボードを止める／戻す */
+  function apply(){
+    var all=document.querySelectorAll("input"), i, el, im;
+    for(i=0;i<all.length;i++){
+      el=all[i];
+      im=el.getAttribute("inputmode");
+      if(on){
+        if(im==="decimal"||im==="numeric"){
+          el.setAttribute("data-im",im);
+          el.setAttribute("inputmode","none");
+        }
+      }else{
+        if(el.getAttribute("data-im")){
+          el.setAttribute("inputmode",el.getAttribute("data-im"));
+          el.removeAttribute("data-im");
+        }
+      }
+    }
+    document.body.className=on? "kbon":"";
+    if(!on) hide();
+  }
+  /* 穴の欄は後から作られるので、開くたびに掛け直す */
+  function reapply(){ if(on) apply(); }
+
+  function labelOf(el){
+    var d=el.parentNode, l=d?d.querySelector("label.f"):null;
+    if(l) return l.textContent;
+    var th, tb=el.closest? el.closest("td"):null;
+    if(tb) return "\u8868\u306e\u6b04";
+    return "\u6570\u5024";
+  }
+  function show(el){
+    /* 別の欄に移ったら計算はやめる。式はその欄の数字から始めるものなので、
+       持ち越すと「どの欄の計算か」が分からなくなる。 */
+    if(cur!==el&&calcOn) calcSet(false);
+    cur=el;
+    nameEl.textContent=labelOf(el);
+    pad.className="kpad on kp-"+size+(calcOn?" calcon":"");
+    pad.setAttribute("aria-hidden","false");
+    setTimeout(function(){ fabPaint(); },0);
+    document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+    try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){}
+  }
+  function hide(){
+    calcOn=false; expr="";
+    /* ★入力モードの切り替え（apply→hide）でもここを通る。
+       戻しておかないと ＝ ( ) の文字が残ったままになる(v99)。 */
+    calcKeys(false);
+    setTimeout(function(){ fabPaint(); },0);
+    if(calcBtn) calcBtn.setAttribute("aria-pressed","false");
+    pad.className="kpad kp-"+size;
+    pad.setAttribute("aria-hidden","true");
+    document.body.style.paddingBottom="";
+    cur=null;
+  }
+  function fire(el){
+    var ev;
+    try{ ev=new Event("input",{bubbles:true}); }
+    catch(e){ ev=document.createEvent("Event"); ev.initEvent("input",true,false); }
+    el.dispatchEvent(ev);
+  }
+  function caret(el){
+    var a,b;
+    try{ a=el.selectionStart; b=el.selectionEnd; }catch(e){}
+    if(typeof a!=="number"){ a=el.value.length; b=a; }
+    return [a,b];
+  }
+  function put(el,txt){
+    var c=caret(el), v=el.value;
+    el.value=v.slice(0,c[0])+txt+v.slice(c[1]);
+    var p=c[0]+txt.length;
+    try{ el.setSelectionRange(p,p); }catch(e){}
+    fire(el);
+  }
+  function backsp(el){
+    var c=caret(el), v=el.value, p;
+    if(c[0]!==c[1]){ el.value=v.slice(0,c[0])+v.slice(c[1]); p=c[0]; }
+    else if(c[0]>0){ el.value=v.slice(0,c[0]-1)+v.slice(c[0]); p=c[0]-1; }
+    else return;
+    try{ el.setSelectionRange(p,p); }catch(e){}
+    fire(el);
+  }
+  function sign(el){
+    var v=el.value;
+    el.value=(v.charAt(0)==="-")? v.slice(1) : ("-"+v);
+    fire(el);
+  }
+  function move(step){
+    if(!cur) return;
+    var t=targets(), i=-1, k;
+    for(k=0;k<t.length;k++) if(t[k]===cur){ i=k; break; }
+    if(i<0) return;
+    var n=t[i+step];
+    if(!n){ return; }
+    n.focus();
+    try{ n.setSelectionRange(n.value.length,n.value.length); }catch(e){}
+    show(n);
+  }
+
+  /* ══ 電卓（v97）══
+     狙い: 「半分にする」ような計算のために電卓アプリへ移らなくて済むように。
+     ★ここで組み立てている式は<電卓の中だけ>のもの。＝を押すまで欄は変えない。
+       途中の数字を欄へ書くと、ツールがその値で計算し直してしまう。
+     ★右端スワイプで出す案は採らなかった。iOS Safari も Android Chrome も
+       端からのスワイプが「戻る／進む」で、取り合いになるため。 */
+  var calcOn=false, expr="";
+  var expEl=document.getElementById("kpExp");
+  var eqEl=document.getElementById("kpEqv");
+  var calcBtn=document.getElementById("kpCalcBtn");
+
+  /* 式の読み取り（v99でかっこに対応）。
+     戻り値は {v:数} か {err:理由}。理由が分かれば断り書きを分けられる。
+     ★eval は使わない。読み取りは <式→項→因子> の形。
+       因子 … 数 / (式) / −因子
+       項   … 因子 を × ÷ でつなぐ
+       式   … 項 を + − でつなぐ
+     組み込む前に dev/calc_probe2.js で43項目を単体で確かめてある。 */
+  function calcTok(s){
+    var t=[], num="", i, c;
+    for(i=0;i<s.length;i++){
+      c=s.charAt(i);
+      if(c>="0"&&c<="9"){ num+=c; continue; }
+      /* ★小数点が2つある数(1.2.3)は parseFloat が 1.2 として通してしまう。
+         打ち間違いが静かに別の数になるので弾く。 */
+      if(c==="."){ if(num.indexOf(".")>=0) return null; num+=c; continue; }
+      if(c===" ") continue;
+      if(num!==""){ if(num===".") return null; t.push(parseFloat(num)); num=""; }
+      if("+-×÷()".indexOf(c)<0) return null;
+      t.push(c);
+    }
+    if(num!==""){ if(num===".") return null; t.push(parseFloat(num)); }
+    return t;
+  }
+  function calcParen(s){
+    var i, c, n=0;
+    for(i=0;i<s.length;i++){
+      c=s.charAt(i);
+      if(c==="(") n++;
+      else if(c===")"){ n--; if(n<0) return "extra"; }
+    }
+    return n>0? "open" : "ok";
+  }
+  function calcRun(s){
+    if(s==="") return {err:"empty"};
+    if(calcParen(s)!=="ok") return {err:"paren"};
+    var t=calcTok(s);
+    if(t===null) return {err:"partial"};
+    var p=0, div0=false;
+    function peek(){ return p<t.length? t[p] : null; }
+    function factor(){
+      var c=peek(), v;
+      if(c===null) return null;
+      if(c==="-"){ p++; v=factor(); return v===null? null : -v; }
+      /* ★頭の「＋」は受け付けない。1++2 が 1+(+2)=3 として通ってしまい、
+         二度押しの打ち間違いが黙って計算される。負の数のための「−」だけ許す。 */
+      if(c==="("){ p++; v=expr(); if(v===null) return null;
+                   if(peek()!==")") return null; p++; return v; }
+      if(typeof c==="number"){ p++; return c; }
+      return null;
+    }
+    function term(){
+      var v=factor(), op, r;
+      if(v===null) return null;
+      while(peek()==="×"||peek()==="÷"){
+        op=t[p++]; r=factor();
+        if(r===null) return null;
+        if(op==="÷"){ if(r===0){ div0=true; return null; } v=v/r; }
+        else v=v*r;
+      }
+      return v;
+    }
+    function expr(){
+      var v=term(), op, r;
+      if(v===null) return null;
+      while(peek()==="+"||peek()==="-"){
+        op=t[p++]; r=term();
+        if(r===null) return null;
+        v=(op==="+")? v+r : v-r;
+      }
+      return v;
+    }
+    var v=expr();
+    if(div0) return {err:"div0"};
+    if(v===null||p!==t.length) return {err:"partial"};
+    if(!isFinite(v)) return {err:"partial"};
+    return {v:Math.round(v*1e6)/1e6};   /* mm の桁として6桁あれば足りる */
+  }
+  function calcEval(s){ var r=calcRun(s); return ("v" in r)? r.v : null; }
+  function paintCalc(){
+    if(!expEl) return;
+    expEl.textContent = expr===""? "0" : expr;
+    /* 長い式では、いま打っている右端が見えるようにする。
+       CSS の direction:rtl でこれをやると<並びが逆に見える>ので使わない(v98)。 */
+    try{ expEl.scrollLeft = expEl.scrollWidth; }catch(e){}
+    var res=calcRun(expr);
+    var v=("v" in res)? res.v : null;
+    var eqBtn=pad.querySelector("button.ceq");
+    var gridEq=pad.querySelector("#kpGrid button.nx");
+    if(v===null){
+      /* 直し方が違うので、理由ごとに分けて出す。まとめると何を直せばよいか
+         分からない（0で割ったのに「途中です」と出ると数字を足そうとする）。 */
+      var msg="";
+      if(res.err==="paren") msg="かっこが閉じていません";
+      else if(res.err==="div0") msg="0では割れません";
+      else if(res.err!=="empty") msg="式が途中です";
+      eqEl.textContent=msg;
+      eqEl.className="kpEq"+(msg?" bad":"");
+      if(eqBtn) eqBtn.disabled=true;
+      if(gridEq) gridEq.disabled=true;
+    }else{
+      eqEl.textContent="= "+v;
+      eqEl.className="kpEq";
+      if(eqBtn) eqBtn.disabled=false;
+      if(gridEq) gridEq.disabled=false;
+    }
+    /* ＝が何をするかは、欄を選んでいるかで変わる。押す前に分かるようにする。 */
+    if(eqBtn) eqBtn.textContent= cur? "＝ この欄に入れる" : "＝ 計算する";
+  }
+  /* 計算モードのあいだだけキーの意味を差し替える（v99・ムギさん依頼）。
+       グリッドの「次へ▼」 → 「＝」（計算するだけ。続けて計算できる）
+       上の行の「▲」「▼」  → 「(」「)」
+     ふだんは元の文字に戻す。 */
+  var lblGridNext=null, lblPrev=null, lblNext=null;
+  function calcKeys(onoff){
+    var g=pad.querySelector("#kpGrid button.nx");
+    var hp=pad.querySelector('.kpHead button[data-a="prev"]');
+    var hn=pad.querySelector('.kpHead button[data-a="next"]');
+    if(lblGridNext===null){
+      lblGridNext=g? g.innerHTML : "";
+      lblPrev=hp? hp.innerHTML : "";
+      lblNext=hn? hn.innerHTML : "";
+    }
+    if(g){
+      g.innerHTML= onoff? "＝" : lblGridNext;
+      g.className= onoff? "nx ceq2" : "nx";
+      g.setAttribute("aria-label", onoff? "計算する" : "次の欄へ");
+      if(!onoff) g.disabled=false;
+    }
+    if(hp){
+      hp.innerHTML= onoff? "(" : lblPrev;
+      hp.className= onoff? "sep paren" : "sep";
+      hp.setAttribute("aria-label", onoff? "かっこを開く" : "前の欄");
+    }
+    if(hn){
+      hn.innerHTML= onoff? ")" : lblNext;
+      hn.className= onoff? "paren" : "";
+      hn.setAttribute("aria-label", onoff? "かっこを閉じる" : "次の欄");
+    }
+  }
+  /* 計算するだけ（欄には入れない）。答えが式に残るので続けて計算できる。 */
+  function calcResult(){
+    var r=calcRun(expr);
+    if(!("v" in r)) return;
+    expr=String(r.v);
+    paintCalc();
+  }
+  function calcSet(v){
+    calcOn=!!v;
+    pad.className=(pad.className.replace(/\s*calcon/g,""))+(calcOn?" calcon":"");
+    if(calcBtn) calcBtn.setAttribute("aria-pressed",calcOn?"true":"false");
+    calcKeys(calcOn);
+    if(calcOn){
+      /* いま欄にある数字を式の先頭に置く。100 が入っていれば ÷ 2 ＝ で 50。
+         度分入力(「60 30」)のように数字でないものは、空から始める。 */
+      var v0=cur? String(cur.value||"") : "";
+      expr=/^-?\d*\.?\d+$/.test(v0)? v0 : "";
+    }else{ expr=""; }
+    paintCalc();
+    /* 高さが変わるので下の余白を取り直す */
+    if(pad.className.indexOf("on")>=0) document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+  }
+  function calcPut(t){ expr+=t; paintCalc(); }
+  function calcBack(){ expr=expr.slice(0,-1); paintCalc(); }
+  function calcSign(){
+    /* 式の最後の数のプラスマイナスを入れ替える。
+       かっこで終わっているときは、どの数を指すか決まらないので何もしない。 */
+    if(/[)(]$/.test(expr)) return;
+    var m=expr.match(/(-?)(\d*\.?\d*)$/);
+    if(!m||m[2]==="") return;
+    var head=expr.slice(0,expr.length-m[0].length);
+    expr=head+((m[1]==="-")? m[2] : ("-"+m[2]));
+    paintCalc();
+  }
+  function calcEnter(){
+    var v=calcEval(expr);
+    if(v===null) return;
+    if(!cur){
+      /* 欄を選んでいないとき（電卓ボタンから開いたとき）は、
+         答えを式の場所に残す。そのまま次の計算に使える。 */
+      expr=String(v); paintCalc();
+      return;
+    }
+    cur.value=String(v);
+    try{ cur.setSelectionRange(cur.value.length,cur.value.length); }catch(e){}
+    fire(cur);
+    calcSet(false);            /* ＝のあとは数字キーに戻る（ムギさん判断） */
+  }
+
+  /* 押した瞬間に処理し、既定動作を止めてフォーカスを保つ */
+  function act(e){
+    var b=e.target;
+    while(b && b!==pad && b.tagName!=="BUTTON") b=b.parentNode;
+    if(!b || b===pad) return;
+    e.preventDefault();
+    beep();
+    var a=b.getAttribute("data-a");
+    if(a==="calc"){
+      /* ★欄を選ばずに開いた電卓で「計算」を切ると、入力先が無いのに数字キー
+         だけが残る。どこにも入らず、電卓でもない行き止まりになる(v99)。
+         欄が無いときは切らずに閉じる。 */
+      if(calcOn&&!cur){ hide(); return; }
+      calcSet(!calcOn); return;
+    }
+    if(a==="done"){ if(calcOn) calcSet(false); if(cur) cur.blur(); hide(); return; }
+    /* 計算モードのあいだは、数字も⌫もCも±も<式のほう>へ向ける。
+       欄は＝を押すまで変えない。 */
+    if(calcOn){
+      if(a==="op"){ calcPut(b.getAttribute("data-v")); return; }
+      if(a==="eq"){ calcEnter(); return; }
+      if(a==="d"){ calcPut(b.getAttribute("data-v")); return; }
+      if(a==="bs"){ calcBack(); return; }
+      if(a==="clr"){ expr=""; paintCalc(); return; }
+      if(a==="sign"){ calcSign(); return; }
+      if(a==="left"||a==="right") return;    /* 欄の中の移動は計算中は使わない */
+      /* ★グリッドの「次へ」は計算モードでは ＝（計算するだけ）。
+         上の行の ▲▼ は ( ) 。どちらも先に見分ける。 */
+      if(a==="next"&&b.className.indexOf("nx")>=0){ calcResult(); return; }
+      if(a==="prev"){ calcPut("("); return; }
+      if(a==="next"){ calcPut(")"); return; }
+    }
+    if(a==="prev"){ move(-1); return; }
+    if(a==="next"){ move(1); return; }
+    /* ←→: 数字の中でカーソルを1文字ずつ動かす。
+       欄をタップして点滅位置を狙い撃ちしなくても、これで寄せられる。
+       上段は「横＝数字の中を動く、縦＝欄の間を動く」で意味をそろえてある。 */
+    if(a==="left"||a==="right"){
+      if(!cur) return;
+      var c2=caret(cur), p2;
+      if(a==="left")  p2=(c2[0]===c2[1])? c2[0]-1 : c2[0];
+      else            p2=(c2[0]===c2[1])? c2[1]+1 : c2[1];
+      if(p2<0)p2=0;
+      if(p2>cur.value.length)p2=cur.value.length;
+      try{ cur.setSelectionRange(p2,p2); }catch(e2){}
+      return;
+    }
+    if(!cur) return;
+    if(a==="d") put(cur,b.getAttribute("data-v"));
+    else if(a==="bs") backsp(cur);
+    else if(a==="clr"){ cur.value=""; fire(cur); }
+    else if(a==="sign") sign(cur);
+  }
+  pad.addEventListener("mousedown",act);
+  pad.addEventListener("touchstart",act,{passive:false});
+
+  /* 欄に入ったら開く（穴の欄は後から増えるので委譲で拾う） */
+  document.addEventListener("focusin",function(e){
+    if(!on) return;
+    var el=e.target;
+    if(!el||el.tagName!=="INPUT") return;
+    var im=el.getAttribute("data-im")||el.getAttribute("inputmode")||"";
+    if(im!=="decimal"&&im!=="numeric"&&im!=="none") { hide(); return; }
+    if(!el.getAttribute("data-im")) reapply();
+    show(el);
+  });
+  document.addEventListener("focusout",function(e){
+    setTimeout(function(){
+      var a=document.activeElement;
+      if(!a || a.tagName!=="INPUT") { if(cur===e.target) hide(); }
+    },80);
+  });
+
+
+  /* 穴の欄は後から作られる。作られた「その場で」inputmode を止めないと、
+     最初の1回だけOSのキーボードが一瞬出てしまう。
+     クリック後の掛け直しでは間に合わないので、DOM の変化を見て掛ける。 */
+  if(window.MutationObserver){
+    var timer=null;
+    var mo=new MutationObserver(function(){
+      if(timer) return;
+      timer=setTimeout(function(){ timer=null; reapply(); },0);
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }else{
+    document.addEventListener("click",function(){ setTimeout(reapply,0); },false);
+  }
+
+  /* ══ 電卓を常に出しておくボタン（v98）══
+     置き場所は全ツール共通の設定（トップで選ぶ）。 */
+  var FKEY="kensa-calcbtn";
+  var fab=document.getElementById("calcFab");
+  function fabPos(){
+    try{
+      var v=localStorage.getItem(FKEY);
+      if(v===null) return "br";                    /* 既定は右下 */
+      return (v==="br"||v==="bl"||v==="tr"||v==="tl"||v==="bar"||v==="off")? v : "br";
+    }catch(e){ return "br"; }
+  }
+  function fabPaint(){
+    if(!fab) return;
+    var p=fabPos();
+    var open=(pad.className.indexOf("on")>=0);
+    fab.className="calcFab"+((p==="off"||open)? " off":(" "+p));
+    /* 下のバーは画面の下を占めるので、その分の余白を空ける。
+       キーボードが開いているときはキーボード側が余白を決める。 */
+    if(p==="bar"&&!open){ document.body.style.paddingBottom=(fab.offsetHeight+10)+"px"; }
+    else if(!open&&document.body.style.paddingBottom){ document.body.style.paddingBottom=""; }
+  }
+  /* 欄を選んでいなくても開ける。選んでいればその欄に入れる。 */
+  function calcOpen(){
+    var a=document.activeElement, im;
+    if(a&&a.tagName==="INPUT"){
+      im=a.getAttribute("data-im")||a.getAttribute("inputmode")||"";
+      if(im==="decimal"||im==="numeric"||im==="none"){ show(a); calcSet(true); fabPaint(); return; }
+    }
+    /* どの欄も選んでいないとき: 電卓だけを開く。cur は null のまま。 */
+    cur=null;
+    if(nameEl) nameEl.textContent="電卓";
+    pad.className="kpad on kp-"+size;
+    pad.setAttribute("aria-hidden","false");
+    /* ★ここで pad.className を自分で組み立てていたため calcSet を通らず、
+       キーの文字を差し替える calcKeys() が呼ばれていなかった。
+       「次へ▼」「▲」「▼」のままなのに、押すと ＝ ( ) として働いていた(v99)。
+       calcSet に任せる。 */
+    calcSet(true);
+    document.body.style.paddingBottom=(pad.offsetHeight+12)+"px";
+    fabPaint();
+  }
+  if(fab){
+    fab.addEventListener("click",function(e){ e.preventDefault(); calcOpen(); });
+  }
+  /* ★設定はトップの画面で変える。ふつうはツールを開き直すので読み直されるが、
+     開いたままのときは on が古いまま残る。すると欄は inputmode="none" のまま
+     なのに自前キーボードが出ない＝<どこにも入力できない>状態になりうる。
+     設定の変更を拾って当て直す。 */
+  window.addEventListener("storage",function(e){
+    if(!e) return;
+    if(e.key===FKEY){ fabPaint(); return; }
+    if(e.key===KEY){ on=load(); apply(); return; }
+    if(e.key===ZKEY){ size=loadSize(); applySize(); return; }
+  });
+
+  on=load();
+  size=loadSize();
+  apply();
+  applySize();
+  fabPaint();
+  window.__kbd={ apply:apply, targets:targets, isOn:function(){return on;},
+                 size:function(){return size;}, applySize:applySize,
+                 show:show, hide:hide, pad:pad, cur:function(){return cur;},
+                 calc:{ set:calcSet, evalExpr:calcEval,
+                        isOn:function(){return calcOn;},
+                        expr:function(){return expr;},
+                        open:calcOpen, fabPos:fabPos, fabPaint:fabPaint,
+                        run:calcRun, result:calcResult } };
+})();
+</script>
+
+<script>
+/* ── 記録（部品ノート）v73 ／ 保存先の作り直しと取り消し v80 ──
+   狙い: 同じ部品がまた来たとき、前回の数字をタップ1つで呼び戻す。
+   考え方（v80で改めた点）:
+   ・「呼び出しは簡潔に、保存は丁寧に」。保存先は<部品の身元>として
+     加工先・部品名・図番・部組(機種)・形状・備考(通称) の6項目で作る。
+     6つのうち<どれか1つ以上>を入れないと作れない。名無しの保存先は作れない。
+   ・2回目以降は保存先を選ぶだけ。選ぶ画面には6項目をそのまま出すので、
+     名前だけの一覧と違って取り違えにくい。
+   ・保存した直後は「取り消す」が出る（60秒）。押すとその記録を消す。
+     その保存で新しく作った保存先なら、中が空になる場合は保存先ごと戻す。
+   ・保存するのは<入力値だけ>。答えは保存しない＝呼び出すたびに計算し直す。
+     後で計算式を直しても、古い答えが蘇らないようにするため。
+   ・値は文字列のまま保存。数値化すると NaN/null が JSON で化ける(v55の学び)。
+   ・保存はこの端末の中だけ(送信なし)。編集・削除はトップの「📒 記録」で行う。 */
+(function(){
+  "use strict";
+  var RKEY="kensa-rec";
+  var TOOL=(function(){
+    var m=(location.pathname||"").match(/\/([^\/]+)\/(?:index\.html)?$/);
+    return m? m[1] : "";
+  })();
+  var TNAME=(document.title||"").split("|")[0].replace(/^\s+|\s+$/g,"");
+
+
+  /* ── 図のサムネイル（v87）──
+     狙い: 記録の一覧で「探している部品か」を見て分かるようにする。
+     ・入れ物は IndexedDB。localStorage(5MB)とは別枠なので、図を入れても
+       記録そのものを圧迫しない。使えない端末では黙って何もしない。
+     ・ここは「答えは保存しない」の<例外>。保存しない道を選ぶと、ポータル側に
+       各ツールの描画を持つことになり、生成元と成果物の二重管理（v82の原因）に
+       戻ってしまう。保存すれば描くのはツールだけで済む。
+     ・代わりに<作ったときの版>を一緒に残す。いまの版と違えばポータルが
+       バッジを出す。古いことが分かれば、黙って誤解させることはない。
+     ・ツール側で window.krThumb() を用意すれば図が付く。無ければ付かない。
+       ★この共有ブロックは全ツールで完全に同じままにすること。 */
+  var TDB="kensa-thumbs", TSTORE="thumbs", TVKEY="kensa-thumbver";
+  function tOpen(cb){
+    var idb=window.indexedDB, rq;
+    if(!idb){ cb(null); return; }
+    try{ rq=idb.open(TDB,1); }catch(e){ cb(null); return; }
+    rq.onupgradeneeded=function(ev){
+      var db=ev.target.result;
+      if(!db.objectStoreNames.contains(TSTORE)) db.createObjectStore(TSTORE,{keyPath:"id"});
+    };
+    rq.onsuccess=function(){ cb(rq.result); };
+    rq.onerror=function(){ cb(null); };
+  }
+  function tPut(id,svg){
+    tOpen(function(db){
+      if(!db) return;
+      try{ db.transaction(TSTORE,"readwrite").objectStore(TSTORE)
+             .put({id:id, svg:svg, ts:(new Date()).getTime()}); }catch(e){}
+    });
+  }
+  function tDel(id){
+    tOpen(function(db){
+      if(!db) return;
+      try{ db.transaction(TSTORE,"readwrite").objectStore(TSTORE)["delete"](id); }catch(e){}
+    });
+  }
+  function thumbVer(){ return (typeof window.krThumbVer==="string")? window.krThumbVer : ""; }
+  function makeThumb(){
+    var s="";
+    if(typeof window.krThumb!=="function") return "";
+    try{ s=window.krThumb(); }catch(e){ s=""; }
+    if(typeof s!=="string") return "";
+    if(s.length>20000) return "";        /* 大きすぎる図は入れない（一覧が重くなる） */
+    return s;
+  }
+  /* いまの版を控える。ポータルはこれと記録の版を見比べてバッジを出す。
+     ツールが自分で書くので、ポータルに版の表を持たない（二重管理を避ける）。 */
+  (function(){
+    var v=thumbVer(), m;
+    if(!v||!TOOL) return;
+    try{
+      m=JSON.parse(localStorage.getItem(TVKEY)||"{}");
+      if(!m||typeof m!=="object") m={};
+      if(m[TOOL]!==v){ m[TOOL]=v; localStorage.setItem(TVKEY,JSON.stringify(m)); }
+    }catch(e){}
+  })();
+
+  function inOwn(el){
+    var n=el;
+    while(n){ if(n.id==="kpad"||n.id==="krBar"||n.id==="krSheet"||n.id==="krCall") return true; n=n.parentNode; }
+    return false;
+  }
+  function hasOn(el){ return (" "+el.className+" ").indexOf(" on ")>=0; }
+  function fire(el,type){
+    var ev;
+    try{ ev=new Event(type,{bubbles:true}); }
+    catch(e){ ev=document.createEvent("Event"); ev.initEvent(type,true,false); }
+    el.dispatchEvent(ev);
+  }
+  function esc(s){
+    return String(s==null? "":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function trim(s){ return String(s==null? "":s).replace(/^\s+|\s+$/g,""); }
+
+  /* ▼ここだけツールごとに違う：保存する中身の出し入れ▼
+     汎用版 … id の付いた text/textarea/select/checkbox を拾う(readonly は除外)。
+     id^="sw" のボタン(モード切替)は on の組を保存し、復元はクリックで再現する。 */
+  function fields(){
+    var sel='input[type="text"][id],textarea[id],select[id],input[type="checkbox"][id]';
+    var els=document.querySelectorAll(sel), out=[], i, el;
+    for(i=0;i<els.length;i++){
+      el=els[i];
+      if(el.readOnly||inOwn(el)) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  function swBtns(){
+    var els=document.querySelectorAll('button[id^="sw"]'), out=[], i;
+    for(i=0;i<els.length;i++){ if(!inOwn(els[i])) out.push(els[i]); }
+    return out;
+  }
+  function collect(){
+    var v={}, els=fields(), i, el, sw=[], bs=swBtns();
+    for(i=0;i<els.length;i++){
+      el=els[i];
+      if(el.type==="checkbox") v[el.id]=el.checked? "1":"0";
+      else v[el.id]=String(el.value==null? "":el.value);
+    }
+    for(i=0;i<bs.length;i++){ if(hasOn(bs[i])) sw.push(bs[i].id); }
+    return {v:v, sw:sw};
+  }
+  function makeLabel(){
+    var els=fields(), i, el, out=[], s;
+    for(i=0;i<els.length&&out.length<3;i++){
+      el=els[i];
+      if(el.type==="checkbox"||el.tagName==="SELECT"||el.tagName==="TEXTAREA") continue;
+      s=String(el.value==null? "":el.value).replace(/\s+/g," ");
+      if(s!=="") out.push(s.length>10? s.slice(0,10)+"…":s);
+    }
+    return out.length? out.join(" / ") : "(入力なし)";
+  }
+  /* ▲差込口ここまで▲ */
+
+
+  /* ── 項目の定義（全ツール・ポータル共通。並び・ラベルは必ずそろえる）──
+     フォルダ(保存先)は軽く、ファイル(記録1件)に詳細を持たせる。
+     同じ部品でも回ごとに加工先や図番の版が変わるので、詳細は<記録ごと>が正しい。 */
+  var DFLD=[["nm","名前"],["as","部組（機種）"],["nt","備考"]];
+  var RFLD=[["mk","加工先"],["pt","部品名"],["dw","図番"],["sh","形状"],["nt","備考（通称）"]];
+
+  function emptyD(){ return {nm:"",as:"",nt:""}; }
+  function emptyR(){ return {mk:"",pt:"",dw:"",sh:"",nt:""}; }
+  function normBy(list,f){
+    var o={}, i;
+    for(i=0;i<list.length;i++) o[list[i][0]]=trim(f? f[list[i][0]]:"");
+    return o;
+  }
+  function anyOf(list,f){
+    var i; for(i=0;i<list.length;i++) if(f[list[i][0]]!=="") return true;
+    return false;
+  }
+  /* フォルダの見出しは名前そのもの（名前は必須）。 */
+  function headD(f){ return f.nm!==""? f.nm : "(名称なし)"; }
+  function subD(f){
+    var out=[], i, k;
+    for(i=1;i<DFLD.length;i++){ k=DFLD[i][0]; if(f[k]!=="") out.push(DFLD[i][1]+" "+f[k]); }
+    return out.join(" / ");
+  }
+  /* ファイルの見出しは 部品名 ・ 図番 ・ 加工先。空はとばす。 */
+  function headR(g){
+    var out=[], k=["pt","dw","mk"], i;
+    if(!g) return "";
+    for(i=0;i<k.length;i++) if(g[k[i]]&&g[k[i]]!=="") out.push(g[k[i]]);
+    if(!out.length) for(i=0;i<RFLD.length;i++) if(g[RFLD[i][0]]&&g[RFLD[i][0]]!==""){ out.push(g[RFLD[i][0]]); break; }
+    return out.join(" ・ ");
+  }
+  function subR(g){
+    var out=[], used={pt:1,dw:1,mk:1}, i, k;
+    if(!g) return "";
+    for(i=0;i<RFLD.length;i++){
+      k=RFLD[i][0];
+      if(used[k]||!g[k]||g[k]==="") continue;
+      out.push(RFLD[i][1]+" "+g[k]);
+    }
+    return out.join(" / ");
+  }
+
+  /* ── 保存の入れ物 ──
+     v80 はフォルダ側に6項目を持たせていたが、詳細は記録ごとに要るという指摘で
+     v81 で組み替えた。古い形は読み込んだ時点で新しい形に直す。
+     ・v79以前 … d.n（名前だけ）→ フォルダ名へ
+     ・v80    … d.f{mk,pt,dw,as,sh,nt} → 名前は見出し、部組と備考はそのまま、
+                残り(加工先・部品名・図番・形状)は取りこぼさないよう備考へ添える。 */
+  function loadDB(){
+    var db=null, i, f, o, ex;
+    try{ db=JSON.parse(localStorage.getItem(RKEY)||"null"); }catch(e){ db=null; }
+    if(!db||typeof db!=="object") db={};
+    if(!db.d) db.d=[];
+    if(!db.r) db.r=[];
+    if(!db.seq) db.seq=0;
+    if(db.last==null) db.last="";
+    for(i=0;i<db.d.length;i++){
+      f=db.d[i].f;
+      if(f&&f.nm!=null){ db.d[i].f=normBy(DFLD,f); }
+      else if(f){
+        o=emptyD();
+        o.nm=trim(f.pt)||trim(f.dw)||trim(f.mk)||trim(f.sh)||trim(db.d[i].n)||"";
+        o.as=trim(f.as);
+        ex=[];
+        if(trim(f.mk)&&trim(f.mk)!==o.nm) ex.push("加工先 "+trim(f.mk));
+        if(trim(f.pt)&&trim(f.pt)!==o.nm) ex.push("部品名 "+trim(f.pt));
+        if(trim(f.dw)&&trim(f.dw)!==o.nm) ex.push("図番 "+trim(f.dw));
+        if(trim(f.sh)&&trim(f.sh)!==o.nm) ex.push("形状 "+trim(f.sh));
+        o.nt=[trim(f.nt)].concat(ex).join(" / ").replace(/^ \/ | \/ $/g,"").replace(/^\s*\/\s*/,"");
+        db.d[i].f=normBy(DFLD,o);
+      }else{
+        db.d[i].f=normBy(DFLD,{nm:trim(db.d[i].n)});
+      }
+      db.d[i].n=headD(db.d[i].f);
+    }
+    for(i=0;i<db.r.length;i++) if(db.r[i].g) db.r[i].g=normBy(RFLD,db.r[i].g);
+    return db;
+  }
+  function saveDB(db){
+    try{ localStorage.setItem(RKEY,JSON.stringify(db)); return true; }
+    catch(e){ return false; }
+  }
+  function destOf(db,id){
+    var i; for(i=0;i<db.d.length;i++) if(db.d[i].i===id) return db.d[i];
+    return null;
+  }
+
+  /* ── 画面部品 ── */
+  var css=""
+    +"#krBar{margin:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}"
+    +"#krBar button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid #C9D3DA;"
+    +"border-radius:9px;background:#fff;color:#1F3341;cursor:pointer;min-height:38px}"
+    +"#krBar button#krUndo{border-color:#B4232C;color:#B4232C;font-weight:bold}"
+    +"#krBar button#krUndo.off{display:none}"
+    +"#krNote{font-size:12px;color:#5B707E;opacity:0;transition:opacity .25s}"
+    +"#krNote.show{opacity:1}"
+    +"#krNote.warn{color:#B4232C}"
+    +"#krSheet{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:#fff;"
+    +"border-top:1px solid #C9D3DA;box-shadow:0 -6px 18px rgba(0,0,0,.18);"
+    +"padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-height:74%;overflow-y:auto}"
+    +"#krSheet.off{display:none}"
+    +"#krSheet .krH{display:flex;justify-content:space-between;align-items:center;"
+    +"font-size:13px;font-weight:bold;color:#1F3341;margin-bottom:8px}"
+    +"#krSheet .krH button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid #C9D3DA;"
+    +"border-radius:8px;background:#F2F4F5;cursor:pointer}"
+    +"#krList button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;"
+    +"padding:10px 12px;margin:6px 0;border:1px solid #C9D3DA;border-radius:9px;"
+    +"background:#F7F9FA;color:#1F3341;cursor:pointer}"
+    +"#krList button small{display:block;color:#5B707E;font-size:11.5px;margin-top:3px;line-height:1.5}"
+    +"#krSheet .krT{font-size:11.5px;color:#5B707E;margin-top:8px;line-height:1.7}"
+    +"#krNewBtn{display:block;width:100%;font:inherit;font-size:13.5px;padding:11px;margin-top:10px;"
+    +"border:1px dashed #C9D3DA;border-radius:9px;background:#fff;color:#1F3341;cursor:pointer}"
+    +"#krPick.off,#krDForm.off,#krRForm.off,#krSheet .krT.off{display:none}"
+    +"#krSheet .krFR{margin-bottom:7px}"
+    +"#krSheet .krFR label{display:block;font-size:11.5px;font-weight:bold;color:#5B707E;margin-bottom:3px}"
+    +"#krSheet .krFR input{width:100%;font:inherit;font-size:15px;padding:9px 10px;"
+    +"border:1px solid #C9D3DA;border-radius:9px;background:#fff;color:#1F3341}"
+    +"#krSheet .krFB{display:flex;gap:7px;margin-top:9px}"
+    +"#krSheet .krFB button{flex:1;font:inherit;font-size:13.5px;padding:11px;border:1px solid #C9D3DA;"
+    +"border-radius:9px;background:#1F3341;color:#fff;cursor:pointer;min-height:44px}"
+    +"#krSheet .krFB button.sub{background:#fff;color:#1F3341}"
+    +"#krSheet .krFN{font-size:11.5px;color:#B4232C;margin-top:6px;min-height:16px}"
+    +"#krWhere{font-size:12.5px;color:#1F3341;background:#F2F4F5;border-radius:8px;"
+    +"padding:8px 10px;margin-bottom:9px;line-height:1.6}"
+    /* 記録の部品は紙に出さない。v88まではガイドの中にいたので印刷されて
+       いなかったが、外へ出したので明示的に外す(v89)。 */
+    +"@media print{#krBar,#krSheet,#krCall{display:none !important}}";
+
+  function build(){
+    var st=document.createElement("style");
+    st.appendChild(document.createTextNode(css));
+    document.head.appendChild(st);
+
+    var bar=document.createElement("div");
+    bar.id="krBar";
+    bar.innerHTML='<button type="button" id="krBtn">📒 記録する</button>'
+      +'<button type="button" id="krUndo" class="off">取り消す</button>'
+      +'<span id="krNote"></span>';
+    /* 置き場所は<結果の直下>。v88まで .src の前に入れていたが、.src は
+       「使い方と例を見る」(details)の中にあるため、ガイドを開かないと
+       ボタンが出てこなかった。jsdom は details を描画しないので検算では
+       見えず、実機で発覚した(v89)。
+       ・結果ブロックがタブの中にあるツール(axis-tilt/chord-r/corner-dist)は、
+         タブごと消えないようタブ群の外へ出す。
+       ・結果ブロックが無いツール(pitch-row/resin-guide)はフッターの直前。 */
+    var wrap=document.querySelector(".wrap");
+    var dro=wrap? wrap.querySelector(".dro"):null;
+    if(wrap&&dro){
+      var host=dro;
+      while(host.parentNode&&host.parentNode!==wrap) host=host.parentNode;
+      if(host.tagName==="SECTION"){
+        while(host.nextElementSibling&&host.nextElementSibling.tagName==="SECTION")
+          host=host.nextElementSibling;
+      }
+      wrap.insertBefore(bar,host.nextSibling);
+    }else if(wrap){
+      wrap.insertBefore(bar,wrap.querySelector("footer"));
+    }else document.body.appendChild(bar);
+
+    /* 名前などの欄には inputmode を付けない＝OS標準キーボードで文字が打てる */
+    function fh(list,pre){
+      var h="", i;
+      for(i=0;i<list.length;i++){
+        h+='<div class="krFR"><label for="'+pre+list[i][0]+'">'+list[i][1]+'</label>'
+          +'<input type="text" id="'+pre+list[i][0]+'" autocomplete="off"></div>';
+      }
+      return h;
+    }
+    var sh=document.createElement("div");
+    sh.id="krSheet"; sh.className="off";
+    sh.innerHTML='<div class="krH"><span id="krTitle">どのフォルダに入れますか</span>'
+      +'<button type="button" id="krClose">閉じる</button></div>'
+
+      /* ① フォルダを選ぶ */
+      +'<div id="krPick">'
+      +'<div id="krList"></div>'
+      +'<button type="button" id="krNewBtn">＋ 新しいフォルダを作る</button>'
+      +'</div>'
+
+      /* ② フォルダを作る（軽く：名前・部組・備考） */
+      +'<div id="krDForm" class="off">'+fh(DFLD,"krD_")
+      +'<div id="krDNote" class="krFN"></div>'
+      +'<div class="krFB"><button type="button" id="krDGo">作る</button>'
+      +'<button type="button" class="sub" id="krDNo">やめる</button></div></div>'
+
+      /* ③ 記録の中身を書く（詳細はこちら） */
+      +'<div id="krRForm" class="off">'
+      +'<div class="krWhere" id="krWhere"></div>'+fh(RFLD,"krR_")
+      +'<div id="krRNote" class="krFN"></div>'
+      +'<div class="krFB"><button type="button" id="krRGo">記録する</button>'
+      +'<button type="button" class="sub" id="krRNo">フォルダを選び直す</button></div></div>'
+
+      +'<div class="krT" id="krTip">フォルダは<b>名前</b>だけ必須です。'
+      +'加工先・図番などの詳しい内容は、次の画面で<b>記録1件ごと</b>に書きます。<br>'
+      +'保存はこの端末の中だけです(送信なし)。</div>';
+    document.body.appendChild(sh);
+
+    document.getElementById("krBtn").onclick=function(){ openSheet(); };
+    document.getElementById("krClose").onclick=function(){ sheet(false); };
+    document.getElementById("krNewBtn").onclick=function(){ showPane("d"); };
+    document.getElementById("krDNo").onclick=function(){ showPane("pick"); };
+    document.getElementById("krDGo").onclick=function(){ addDest(); };
+    document.getElementById("krRNo").onclick=function(){ showPane("pick"); };
+    document.getElementById("krRGo").onclick=function(){ saveRec(); };
+    document.getElementById("krUndo").onclick=function(){ undo(); };
+  }
+
+  function sheet(on){
+    var el=document.getElementById("krSheet");
+    if(el) el.className=on? "":"off";
+    if(!on) showPane("pick");
+  }
+  function showPane(p){
+    var pick=document.getElementById("krPick"), df=document.getElementById("krDForm"),
+        rf=document.getElementById("krRForm"), ti=document.getElementById("krTitle"),
+        tip=document.getElementById("krTip"), i, el;
+    if(!pick) return;
+    pick.className=(p==="pick")? "":"off";
+    df.className=(p==="d")? "":"off";
+    rf.className=(p==="r")? "":"off";
+    tip.className=(p==="pick")? "krT":"krT off";
+    document.getElementById("krDNote").textContent="";
+    document.getElementById("krRNote").textContent="";
+    if(p==="pick") ti.textContent="どのフォルダに入れますか";
+    if(p==="d"){
+      ti.textContent="フォルダを作ります";
+      for(i=0;i<DFLD.length;i++){ el=document.getElementById("krD_"+DFLD[i][0]); if(el) el.value=""; }
+      el=document.getElementById("krD_nm"); if(el) el.focus();
+    }
+    if(p==="r") ti.textContent="この記録の内容";
+  }
+
+  function openSheet(){
+    var db=loadDB(), list=document.getElementById("krList"), h="", i, d;
+    var ds=db.d.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+    if(!ds.length){
+      h='<div class="krT">まだフォルダがありません。下の「＋ 新しいフォルダを作る」から作ってください。</div>';
+    }
+    for(i=0;i<ds.length;i++){
+      d=ds[i];
+      h+='<button type="button" data-d="'+esc(d.i)+'">'+esc(headD(d.f))
+        +(subD(d.f)? '<small>'+esc(subD(d.f))+'</small>':'')+'</button>';
+    }
+    list.innerHTML=h;
+    list.onclick=function(e){
+      var b=e.target;
+      while(b&&b!==list&&b.tagName!=="BUTTON") b=b.parentNode;
+      if(!b||b===list) return;
+      openRecForm(b.getAttribute("data-d"),false);
+    };
+    showPane(ds.length? "pick":"d");
+    sheet(true);
+  }
+
+  function addDest(){
+    var f=emptyD(), i, el;
+    for(i=0;i<DFLD.length;i++){
+      el=document.getElementById("krD_"+DFLD[i][0]);
+      f[DFLD[i][0]]=trim(el? el.value:"");
+    }
+    if(f.nm===""){
+      document.getElementById("krDNote").textContent="フォルダの名前を入れてください。";
+      el=document.getElementById("krD_nm"); if(el) el.focus();
+      return;
+    }
+    var db=loadDB();
+    db.seq++;
+    var id="d"+db.seq;
+    db.d.push({i:id,n:f.nm,f:f,ts:(new Date()).getTime()});
+    if(!saveDB(db)){ note("保存できませんでした(端末の空き容量を確認してください)",true); return; }
+    openRecForm(id,true);
+  }
+
+  /* ── 記録の中身を書く画面 ──
+     v177：前回の内容は写さない。いつも空から書く。
+     v80〜v176 は同じフォルダの直近の記録を下敷きにしていたが、前の図番が残ったまま
+     別の記録として残してしまう（ムギさんの指摘）。図番・加工先は回ごとに変わりうるので、
+     写して「目を通したつもり」になるほうが危ない。 */
+  var curDest="", curNew=false;
+  function openRecForm(destId,isNew){
+    var db=loadDB(), d=destOf(db,destId), i, el;
+    if(!d){ note("そのフォルダが見つかりませんでした",true); sheet(false); return; }
+    curDest=destId; curNew=!!isNew;
+    for(i=0;i<RFLD.length;i++){
+      el=document.getElementById("krR_"+RFLD[i][0]);
+      if(el) el.value="";
+    }
+    document.getElementById("krWhere").innerHTML="入れ先: <b>"+esc(headD(d.f))+"</b>";
+    showPane("r");
+    el=document.getElementById("krR_pt"); if(el) el.focus();
+  }
+  function saveRec(){
+    var g=emptyR(), i, el;
+    for(i=0;i<RFLD.length;i++){
+      el=document.getElementById("krR_"+RFLD[i][0]);
+      g[RFLD[i][0]]=trim(el? el.value:"");
+    }
+    if(!anyOf(RFLD,g)){
+      document.getElementById("krRNote").textContent="5つのうち、どれか1つは入れてください。";
+      el=document.getElementById("krR_pt"); if(el) el.focus();
+      return;
+    }
+    doSave(curDest,curNew,g);
+  }
+
+  var lastSave=null, undoTimer=null;
+  function doSave(destId,isNew,g){
+    var db=loadDB(), d=destOf(db,destId);
+    if(!d){ note("そのフォルダが見つかりませんでした",true); sheet(false); return; }
+    var c=collect();
+    var tsvg=makeThumb();                 /* v87: 図。ツールが用意していなければ空 */
+    db.seq++;
+    var rid="r"+db.seq;
+    db.r.unshift({ i:rid, d:destId, t:TOOL, n:TNAME, l:makeLabel(), g:g,
+                   ts:(new Date()).getTime(), v:c.v, sw:c.sw,
+                   tv:(tsvg? thumbVer():"") });
+    db.last=destId;
+    if(saveDB(db)){
+      lastSave={r:rid, d:destId, newDest:!!isNew};
+      note("「"+headD(d.f)+"」に "+headR(g)+" として記録しました",false);
+      if(tsvg) tPut(rid,tsvg);            /* v87: 記録が保存できたときだけ図を入れる */
+      armUndo();
+    }else{
+      note("保存できませんでした(端末の空き容量を確認してください)",true);
+    }
+    sheet(false);
+  }
+  /* ── 取り消し（v80）──
+     失敗に気づくのはたいてい保存した直後。トップまで戻らずその場で消せるようにする。
+     その保存で作ったフォルダなら、中が空になる場合はフォルダごと戻す。 */
+  function armUndo(){
+    var b=document.getElementById("krUndo");
+    if(!b) return;
+    b.className="";
+    if(undoTimer) clearTimeout(undoTimer);
+    undoTimer=setTimeout(function(){ b.className="off"; lastSave=null; },60000);
+  }
+  function undo(){
+    if(!lastSave){ return; }
+    var db=loadDB(), keep=[], i, n=0;
+    for(i=0;i<db.r.length;i++) if(db.r[i].i!==lastSave.r) keep.push(db.r[i]);
+    db.r=keep;
+    tDel(lastSave.r);                     /* v87: 記録を消したら図も消す（孤児を作らない） */
+    if(lastSave.newDest){
+      for(i=0;i<db.r.length;i++) if(db.r[i].d===lastSave.d) n++;
+      if(n===0){
+        var d2=[];
+        for(i=0;i<db.d.length;i++) if(db.d[i].i!==lastSave.d) d2.push(db.d[i]);
+        db.d=d2;
+        if(db.last===lastSave.d) db.last="";
+      }
+    }
+    if(saveDB(db)) note("記録を取り消しました",false);
+    else note("取り消せませんでした",true);
+    lastSave=null;
+    var b=document.getElementById("krUndo"); if(b) b.className="off";
+    if(undoTimer) clearTimeout(undoTimer);
+  }
+
+  var noteTimer=null;
+  function note(msg,warn){
+    var el=document.getElementById("krNote");
+    if(!el) return;
+    el.textContent=msg;
+    el.className=warn? "show warn":"show";
+    if(noteTimer) clearTimeout(noteTimer);
+    noteTimer=setTimeout(function(){ el.className=""; },5000);
+  }
+
+  /* ── 呼び出し(?rec=ID) ──
+     欄の数が決まっているツールは、そのまま入れて既存の計算を走らせる。 */
+  /* v177：?rec= は一度読んだら URL から外す（ほかのクエリ ?m= などは残す）。
+     残すと、すべて消去（消してから再読み込み）や画面の引き下げのたびに、消したはずの
+     記録の「呼び出します」の帯がまた出る（ムギさんの指摘）。呼び出すかどうかは、
+     いま出ている帯で決める。 */
+  function dropRec(){
+    var q=(location.search||"").replace(/^\?/,"").split("&"), out=[], i;
+    for(i=0;i<q.length;i++) if(q[i]!==""&&!/^rec=/.test(q[i])) out.push(q[i]);
+    try{ history.replaceState(history.state,"",location.pathname+(out.length? "?"+out.join("&") : "")+(location.hash||"")); }catch(e){}
+  }
+  function restore(){
+    var m=(location.search||"").match(/[?&]rec=([^&]+)/);
+    if(!m) return;
+    var id=decodeURIComponent(m[1]);
+    dropRec();
+    var db=loadDB(), i, rec=null;
+    for(i=0;i<db.r.length;i++) if(db.r[i].i===id){ rec=db.r[i]; break; }
+    if(!rec){ note("呼び出す記録が見つかりませんでした(削除済みの可能性)",true); return; }
+    if(rec.t!==TOOL){ note("この記録は別のツールのものです",true); return; }
+    var sw=rec.sw||[], el;
+    for(i=0;i<sw.length;i++){
+      el=document.getElementById(sw[i]);
+      if(el&&!hasOn(el)) el.click();     /* モードを先に合わせる */
+    }
+    var v=rec.v||{}, k, filled=[], miss=0;
+    for(k in v){
+      if(!Object.prototype.hasOwnProperty.call(v,k)) continue;
+      el=document.getElementById(k);
+      if(!el||inOwn(el)){ miss++; continue; }
+      if(el.type==="checkbox") el.checked=(v[k]==="1");
+      else el.value=v[k];
+      filled.push(el);
+    }
+    for(i=0;i<filled.length;i++){
+      el=filled[i];
+      fire(el,(el.tagName==="SELECT"||el.type==="checkbox")? "change":"input");
+    }
+    var d=destOf(db,rec.d);
+    note("記録「"+(headR(rec.g)||rec.l)+"」を呼び出しました"+(d? "("+headD(d.f)+")":"")
+      +(miss? "。一部の欄は復元できませんでした":""), miss>0);
+  }
+
+
+  function init(){ build(); restore(); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+</script>
+</body>
+</html>

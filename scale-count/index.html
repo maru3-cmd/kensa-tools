@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1F3341">
-<meta name="description" content="電子はかりでの数取り(重量カウント)支援。サンプルから単重を算出し、小分け計量を記録・合計して総個数を計算。データは端末内にのみ保存され、どこにも送信されません。">
+<meta name="description" content="電子はかりでの数取り(重量カウント)支援。サンプルから単重を出し、箱ごと（小分けごと）に中身ごと量って個数を出し、合計する。箱・容器の重さ（風袋）は量るたびに1回だけ引く。データは端末内にのみ保存され、どこにも送信されません。">
 <title>はかり数取器 | 検査計算ツール</title>
 <style>
   :root{
@@ -94,6 +94,15 @@
   .unitline b{font-size:18px;font-weight:700;color:var(--red)}
   .unitwhy{margin-top:6px;font-size:12px;color:#B3261E;font-weight:700}
   .unitline .lab{color:#5B707E;font-size:12px;font-weight:600}
+  /* v182：サンプルの量り方（2択）と、カードの短い説明 */
+  .seg{display:flex;border:1px solid #C9D3DA;border-radius:9px;overflow:hidden;margin:4px 0 2px}
+  .seg button{flex:1;font:inherit;font-size:12px;font-weight:700;padding:9px 4px;border:none;background:#fff;color:#5B707E}
+  .seg button+button{border-left:1px solid #C9D3DA}
+  .seg button.on{background:var(--ink);color:#fff}
+  .seghead{font-size:11px;font-weight:700;color:#5B707E;margin:8px 0 2px}
+  .cardnote{font-size:11px;color:#5B707E;line-height:1.6;margin:-4px 0 4px}
+  .cardnote b{color:#1F3341}
+  table.rec tr.last td{background:#F4F8F6}
 
   .addline{display:flex;gap:8px;align-items:flex-end}
   .addline .bigin{font-size:26px;flex:1}
@@ -237,7 +246,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>はかり数取器<small>重量カウント:小分け記録と総個数</small></h1>
+    <h1>はかり数取器<small>重量カウント：サンプルの単重と、箱ごとの個数・合計</small></h1>
   </header>
   <div class="topClear noprint" style="display:flex;justify-content:flex-end;margin:6px 2px 0"><a class="backlink" href="../index.html">≡ ツール一覧</a><button type="button" aria-label="一括消去して新しく始める" style="font-weight:700;font-size:12px;color:#B23B2E;background:#FBECEA;border:1px solid #E7B7B0;border-radius:9px;padding:7px 13px;cursor:pointer" onclick="armClear(this)">すべて消去</button></div>
 
@@ -246,19 +255,21 @@
   <div class="gb">
     <h4>使い方</h4>
     <ol>
-      <li>サンプル（<b>何個で何g</b>）と、必要なら<b>風袋</b>を入れて単重を決めます。</li>
-      <li>小分けの<b>表示値（総重量）</b>を入れて「追加」を押すと、個数と累計が出ます。</li>
-      <li>小分けごとに追加でき、合計個数・合計重量が記録されます（この端末内に保存）。</li>
+      <li><b>① 単重</b>：サンプル（<b>何個で何g</b>）を量って入れます。はかりに直接のせるか、容器をのせて0点（風袋ボタン）にしてから量れば、表示値をそのまま入れられます。</li>
+      <li><b>② 箱の重さ</b>：空の箱・容器の重さ（風袋）を入れます。<b>量るたびに1回だけ引きます。</b>サンプルの個数とは関係ありません。</li>
+      <li><b>③ 箱ごと量る</b>：中身ごと量った表示値を入れて「追加」。<b>その箱の個数</b>が出て、何箱でも<b>合計</b>していきます（この端末内に保存）。</li>
+      <li>サンプルも箱に入れて量ったときだけ、①で「②の箱に入れて」を選びます（サンプルからも箱の重さを引きます）。</li>
     </ol>
     <div class="src">
       <b>計算のしかた</b><br>
       はかりの重さから個数を割り出す<b>単重換算</b>です。<br>
-      ・正味重量 … <code>正味 = 総重量 − 風袋（容器）</code><br>
+      ・中身の重さ … <code>中身 = 表示値 − 箱の重さ</code>（量った1回ごとに、箱の重さを1回だけ引く）<br>
       ・個数（生の値）… <code>個数 = 正味 / 単重</code><br>
       ・表示する個数 … 上の値を<b>四捨五入</b>した整数<br>
       ・ずれ … <code>生の値 − 整数</code>。これが 0 から離れているほど、単重が実物と合っていない／欠品や異物が混ざっている疑いになります<br>
-      ・単重を実測から出すとき … <code>単重 = サンプルの正味 / サンプル個数</code>（<b>個数を多くとるほど精度が上がります</b>）<br>
-      ・のせられる上限の目安 … <code>(はかりの秤量×0.9 − 風袋) / 単重</code>（秤量いっぱいは使わない前提で0.9掛け）<br>
+      ・単重 … <code>単重 = サンプルの重さ / サンプル個数</code>（箱に入れて量ったときは <code>(サンプル − 箱の重さ) / 個数</code>。<b>個数を多くとるほど精度が上がります</b>）<br>
+      ・合計 … 量った回数ぶんの中身を足して、単重で割る<br>
+      ・1回で量れる目安 … <code>(はかりの秤量×0.9 − 箱の重さ) / 単重</code>（秤量いっぱいは使わない前提で0.9掛け）<br>
       <b>単重のばらつきがそのまま個数の誤差になります。</b>ずれが大きいときは、個数を疑う前に単重を測り直すのが早いです。
     </div>
     <div class="gx">
@@ -274,9 +285,31 @@
         </svg></div>
         <div class="gtxt">
           <p>10個で25g のサンプル。250g 計量したら何個？</p>
-          <p class="gset">サンプル 10個=25g ／ 風袋0 ／ 表示値 250 →「追加」</p>
+          <p class="gset">サンプル 10個=25g（直接） ／ 箱の重さ 0 ／ 表示値 250 →「追加」</p>
           <p class="gread">読み方：単重 2.5g/個、250g ÷ 2.5 = <b>100個</b>。</p>
-          <button class="gbtn" type="button" data-ex='{"set":[{"id":"sN","v":10},{"id":"sG","v":25},{"id":"sTare","v":0},{"id":"bIn","v":250},{"click":"#addBtn"}]}' onclick="tryExample(this)">この例を試す</button>
+          <button class="gbtn" type="button" data-ex='{"set":[{"click":"#bWipe"},{"click":"#sDirect"},{"id":"sN","v":"10"},{"id":"sG","v":"25"},{"id":"sTare","v":""},{"id":"bIn","v":"250"},{"click":"#addBtn"}]}' onclick="tryExample(this)">この例を試す</button>
+        </div>
+      </div>
+    </div>
+    <div class="gx">
+      <h4>例 ── 100個入りの箱を、箱ごと量って数える</h4>
+      <div class="gxin">
+        <div class="gfig"><svg viewBox="0 0 120 120" role="img" aria-label="サンプルで単重を出し、箱ごと量って箱の重さを引いて数える図">
+          <rect x="8" y="30" width="30" height="16" rx="2" fill="#FBFCFC" stroke="#1F3341" stroke-width="1.2"/>
+          <text x="23" y="41" font-size="7.5" fill="#1F3341" text-anchor="middle">10個</text>
+          <text x="23" y="24" font-size="7.5" fill="#D63426" text-anchor="middle" font-weight="700">25 g</text>
+          <rect x="50" y="22" width="62" height="34" rx="2" fill="#FBFCFC" stroke="#1F3341" stroke-width="1.2"/>
+          <text x="81" y="37" font-size="7.5" fill="#1F3341" text-anchor="middle">箱＋中身</text>
+          <text x="81" y="49" font-size="8" fill="#D63426" text-anchor="middle" font-weight="700">370 g</text>
+          <text x="81" y="68" font-size="7.5" fill="#5B707E" text-anchor="middle">− 箱 120 g（1回だけ）</text>
+          <text x="60" y="86" font-size="7.5" fill="#1F3341" text-anchor="middle">250 ÷ 2.5</text>
+          <text x="60" y="103" font-size="10" fill="#D63426" text-anchor="middle" font-weight="700">→ 100 個</text>
+        </svg></div>
+        <div class="gtxt">
+          <p>1箱目から10個取り出して量ると25g（はかりに直接）。空箱は120g。箱ごと量ると 370.0g・370.4g・369.6g だった。</p>
+          <p class="gset">サンプル 10個=25g（直接） ／ 箱の重さ 120 ／ 表示値 370 → 370.4 → 369.6（それぞれ「追加」）</p>
+          <p class="gread">読み方：単重 2.5g/個。どの箱も<b>100個</b>で、合計 <b>300個</b>。箱の重さは<b>1箱ごとに1回だけ</b>引きます（サンプルの10個とは関係ありません）。</p>
+          <button class="gbtn" type="button" data-ex='{"set":[{"click":"#bWipe"},{"click":"#sDirect"},{"id":"sN","v":"10"},{"id":"sG","v":"25"},{"id":"sTare","v":"120"},{"id":"bIn","v":"370"},{"click":"#addBtn"},{"id":"bIn","v":"370.4"},{"click":"#addBtn"},{"id":"bIn","v":"369.6"},{"click":"#addBtn"}]}' onclick="tryExample(this)">この例を試す</button>
         </div>
       </div>
     </div>
@@ -301,7 +334,7 @@
 
   <!-- 設定 -->
   <div class="card">
-    <h2>設定(サンプルとはかり)</h2>
+    <h2>① 単重を出す（サンプル）</h2>
     <div class="row">
       <span class="badge">1</span>
       <label for="sN">サンプル個数<small>数えて載せた個数</small></label>
@@ -310,16 +343,16 @@
     </div>
     <div class="row">
       <span class="badge">2</span>
-      <label for="sG">サンプル重量<small>容器ごとの表示値（風袋を引く前）</small></label>
+      <label for="sG">サンプルの重さ<small>はかりの表示値</small></label>
       <input id="sG" type="text" inputmode="decimal" autocomplete="off" placeholder="―">
       <span class="unit">g</span>
     </div>
-    <div class="row">
-      <span class="badge">3</span>
-      <label for="sTare">風袋<small>容器の重さ(任意)。サンプルと小分けで<b>同じ容器</b>を使ってください</small></label>
-      <input id="sTare" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
-      <span class="unit">g</span>
+    <div class="seghead">サンプルの量り方</div>
+    <div class="seg" role="group" aria-label="サンプルの量り方">
+      <button type="button" id="sDirect" class="on">はかりに直接</button>
+      <button type="button" id="sInBox">②の箱に入れて</button>
     </div>
+    <div class="cardnote" style="margin:4px 0 0">容器をのせて0点（風袋ボタン）にしてから量ったときも「はかりに直接」です。</div>
     <div class="unitline">
       <span class="lab">単重(1個あたり)</span>
       <span><b id="unitOut">―</b> <span class="unit">g/個</span></span>
@@ -327,19 +360,26 @@
     <div class="unitwhy" id="unitWhy"></div>
   </div>
 
-  <!-- 小分け入力 -->
+  <!-- 箱ごとの計量 -->
   <div class="card">
-    <h2>小分け計量の記録</h2>
+    <h2>② 箱ごとに量る</h2>
+    <div class="cardnote">中身ごと量って「追加」。箱の重さは<b>量るたびに1回だけ</b>引きます。小分けで量るときも同じです。</div>
+    <div class="row">
+      <span class="badge">3</span>
+      <label for="sTare">箱・容器の重さ<small>風袋。空の箱の重さ（無ければ空のまま）</small></label>
+      <input id="sTare" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+      <span class="unit">g</span>
+    </div>
     <div class="addline">
-      <input class="bigin" id="bIn" type="text" inputmode="decimal" autocomplete="off" placeholder="表示値を入力">
+      <input class="bigin" id="bIn" type="text" inputmode="decimal" autocomplete="off" placeholder="箱ごとの表示値">
       <button class="addbtn" type="button" id="addBtn">追加</button>
     </div>
     <div class="caphint" id="capHint"></div>
     <table class="rec" id="recTbl" style="display:none">
-      <thead><tr><th>#</th><th>表示値 g</th><th>正味 g</th><th>個数換算</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>表示値 g</th><th>中身 g</th><th>個数</th><th></th></tr></thead>
       <tbody id="listBody"></tbody>
     </table>
-    <div class="empty" id="emptyMsg">まだ記録がありません。小分けごとに表示値を入力して「追加」。</div>
+    <div class="empty" id="emptyMsg">まだ記録がありません。箱ごと（小分けごと）に表示値を入れて「追加」。</div>
   </div>
 
   <!-- 結果 -->
@@ -351,8 +391,10 @@
     </div>
     <div class="devline none" id="devLine"></div>
     <div class="dro-grid">
-      <div class="cellv" id="cSum"><span class="k">合計(正味)</span><span class="v" id="vSum">―</span><span class="s">g</span></div>
-      <div class="cellv" id="cCnt"><span class="k">小分け回数</span><span class="v" id="vCnt">0</span><span class="s">回</span></div>
+      <div class="cellv" id="cLast"><span class="k">最後の1回</span><span class="v" id="vLast">―</span><span class="s" id="sLast">個</span></div>
+      <div class="cellv" id="cCnt"><span class="k">量った回数</span><span class="v" id="vCnt">0</span><span class="s">回（箱の数）</span></div>
+      <div class="cellv" id="cSum"><span class="k">合計（中身）</span><span class="v" id="vSum">―</span><span class="s">g</span></div>
+      <div class="cellv" id="cCap"><span class="k">1回で量れる目安</span><span class="v" id="vCap">―</span><span class="s">個（秤量の9割）</span></div>
     </div>
     <div class="dro-foot">
       <span class="statusTxt" id="statusTxt">サンプル(何個で何g)を設定してください</span>
@@ -392,7 +434,7 @@
   var $=function(id){return document.getElementById(id)};
   var KEY='scale-count-v1';
   var CAP=8200;   // 最大秤量(固定)
-  var state={date:today(),n:'',g:'',tare:'',batches:[]};
+  var state={v:2,date:today(),n:'',g:'',tare:'',sameT:false,batches:[]};
 
   function today(){
     var d=new Date();
@@ -417,6 +459,9 @@
       if(!raw)return;
       var s=JSON.parse(raw);
       if(s&&typeof s==='object'&&Array.isArray(s.batches)){
+        /* v182：前の版の記録は「サンプルと小分けで同じ容器」の前提で風袋をサンプルにも引いていた。
+           答えが変わらないよう、風袋が入っていれば「②の箱に入れて」として読み込む。 */
+        if(s.v!==2){ s.sameT=(num(s.tare)>0); s.v=2; }
         state=s;
         if(state.date!==today()&&(state.batches.length>0)){
           $('bannerTxt').textContent='前回('+state.date+'・'+state.batches.length+'件)の記録が残っています。';
@@ -434,18 +479,21 @@
        例）10個・サンプル表示125g・風袋100g・小分け350g
           誤: 単重 12.5000g/個 → 20個
           正: 単重  2.5000g/個 → 100個
-     ★サンプルと小分けは<同じ容器>を使う前提。容器が違うなら風袋も別になる。 */
+     ★サンプルと小分けは<同じ容器>を使う前提。容器が違うなら風袋も別になる。
+     ★v182：現場では「サンプルは直接量る／箱ごと中身ごと量る」がほとんど。風袋（箱の重さ）は
+       量った1回ごとにだけ引き、サンプルからは「②の箱に入れて」を選んだときだけ引く。 */
+  function sampleTare(){ return state.sameT? tareG() : 0; }
   function unitW(){
-    var n=num(state.n), g=num(state.g), t=tareG();
+    var n=num(state.n), g=num(state.g), t=sampleTare();
     if(n>0&&Number.isInteger(n)&&g>t)return (g-t)/n;
     return null;
   }
   /* 単重が出せない理由。黙って「―」で終わらせない。 */
   function unitWhy(){
-    var n=num(state.n), g=num(state.g), t=tareG();
+    var n=num(state.n), g=num(state.g), t=sampleTare();
     if(!(n>0)||!Number.isInteger(n))return 'サンプル個数を整数で入れてください';
-    if(!(g>0))return 'サンプル重量（容器ごとの表示値）を入れてください';
-    if(g<=t)return 'サンプル重量が風袋以下です。容器ごとの表示値を入れてください（風袋 '+fmtG(t)+' g）';
+    if(!(g>0))return 'サンプルの重さ（はかりの表示値）を入れてください';
+    if(g<=t)return 'サンプルの重さが箱の重さ以下です。箱ごとの表示値を入れるか、量り方を「はかりに直接」にしてください（箱の重さ '+fmtG(t)+' g）';
     return '';
   }
   function tareG(){
@@ -461,6 +509,8 @@
     });
 
     var u=unitW();
+    $('sDirect').className=state.sameT?'':'on';
+    $('sInBox').className=state.sameT?'on':'';
     $('unitOut').textContent=u?u.toFixed(4):'―';
     $('unitWhy').textContent=u?'':unitWhy();
 
@@ -474,7 +524,7 @@
     var tare=tareG();
     var body=$('listBody');
     body.innerHTML='';
-    var sum=0, anyNegative=false;
+    var sum=0, anyNegative=false, lastPcs=null, lastDv=0;
     state.batches.forEach(function(b,i){
       var net=b.g-tare;
       sum+=net;
@@ -484,7 +534,9 @@
       if(u&&net>0){
         var raw=net/u, r=Math.round(raw), dv=raw-r;
         pcsTxt=r.toLocaleString('ja-JP')+'個 ('+(dv>=0?'+':'')+dv.toFixed(2)+')';
+        if(i===state.batches.length-1){ lastPcs=r; lastDv=dv; }
       }
+      if(i===state.batches.length-1&&state.batches.length>1) tr.className='last';
       var warnCls=(cap>0&&b.g>=cap*0.9)?' class="warn"':'';
       tr.innerHTML='<td>'+(i+1)+'</td><td'+warnCls+'>'+fmtG(b.g)+(cap>0&&b.g>=cap*0.9?' ⚠':'')+'</td>'+
         '<td>'+(tare>0?fmtG(net):fmtG(b.g))+'</td><td>'+pcsTxt+'</td>'+
@@ -496,6 +548,10 @@
 
     // 結果
     $('vCnt').textContent=String(state.batches.length);
+    $('vLast').textContent=(lastPcs!=null)? lastPcs.toLocaleString('ja-JP') : '―';
+    $('sLast').textContent=(lastPcs!=null)? ('個（#'+state.batches.length+'・ズレ '+(lastDv>=0?'+':'')+lastDv.toFixed(2)+'）') : '個';
+    var capPcs=(u&&cap>0)? Math.floor((cap*0.9-tare)/u) : 0;
+    $('vCap').textContent=(capPcs>0)? capPcs.toLocaleString('ja-JP') : '―';
     if(state.batches.length){
       $('vSum').textContent=fmtG(sum);
     }else{
@@ -518,12 +574,12 @@
       $('outPcs').textContent='―';
       dev.textContent='';dev.className='devline none';
       if(!u)$('statusTxt').textContent='サンプル(何個で何g)を設定してください';
-      else if(!state.batches.length)$('statusTxt').textContent='小分け計量を追加してください';
+      else if(!state.batches.length)$('statusTxt').textContent='箱ごとの表示値を入れて「追加」してください';
       else $('statusTxt').textContent='';
       $('statusTxt').className='statusTxt';
     }
     if(anyNegative){
-      $('statusTxt').textContent='風袋が表示値より大きい行があります(正味が0以下)';
+      $('statusTxt').textContent='箱の重さが表示値より大きい行があります（中身が0以下）';
       $('statusTxt').className='statusTxt err';
     }
 
@@ -533,7 +589,7 @@
       var need=q*u;
       $('qtyOut').textContent=need.toFixed(1);
       var plan='';
-      if(tare>0)plan='風袋込みの表示値 '+ (need+tare).toFixed(1)+' g';
+      if(tare>0)plan='箱込みの表示値 '+ (need+tare).toFixed(1)+' g';
       if(cap>0&&u>0){
         var maxPcs=Math.floor((cap*0.9-tare)/u);
         if(maxPcs>0)plan+=(plan?' | ':'')+'1回で載せられる目安 約'+maxPcs.toLocaleString('ja-JP')+'個(秤量9割)';
@@ -563,6 +619,8 @@
     });
   });
   $('qtyIn').addEventListener('input',render);
+  $('sDirect').addEventListener('click',function(){ state.sameT=false; save(); render(); });
+  $('sInBox').addEventListener('click',function(){ state.sameT=true; save(); render(); });
 
   function addBatch(){
     var v=num($('bIn').value);
@@ -601,7 +659,7 @@
     render();
   });
   $('bWipe').addEventListener('click',function(){
-    state={date:today(),n:'',g:'',tare:'',batches:[]};
+    state={v:2,date:today(),n:'',g:'',tare:'',sameT:false,batches:[]};
     save();
     $('banner').classList.remove('show');
     render();
