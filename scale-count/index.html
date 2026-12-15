@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1F3341">
-<meta name="description" content="電子はかりでの数取り(重量カウント)支援。サンプルから単重を出し、箱ごと（小分けごと）に中身ごと量って個数を出し、合計する。箱・容器の重さ（風袋）は量るたびに1回だけ引く。データは端末内にのみ保存され、どこにも送信されません。">
+<meta name="description" content="電子はかりでの数取り(重量カウント)支援。サンプルから単重を出し、箱ごと（小分けごと）に中身ごと量って個数を出し、合計する。箱の重さ（風袋）は量るたびに1回だけ引く。データは端末内にのみ保存され、どこにも送信されません。">
 <title>はかり数取器 | 検査計算ツール</title>
 <style>
   :root{
@@ -109,6 +109,10 @@
   .seg button{flex:1;font:inherit;font-size:12px;font-weight:700;padding:9px 4px;border:none;background:#fff;color:#5B707E}
   .seg button+button{border-left:1px solid #C9D3DA}
   .seg button.on{background:var(--ink);color:#fff}
+  /* v186：量り方のボタンに小さな絵（容器＝青、箱＝茶）。絵は高さ 36px にとどめる */
+  #sDirect,#sInBox{padding:5px 4px 8px}
+  .seg .ill{display:block;width:94px;height:36px;margin:0 auto 3px}
+  .seg .lb{display:block}
   .seghead{font-size:11px;font-weight:700;color:#5B707E;margin:8px 0 2px}
   .cardnote{font-size:11px;color:#5B707E;line-height:1.6;margin:-4px 0 4px}
   .cardnote b{color:#1F3341}
@@ -266,9 +270,10 @@
     <h4>使い方</h4>
     <ol>
       <li><b>まず｜サンプルで単重を出す</b>：サンプル（<b>何個で何g</b>）を量って入れます。はかりに直接のせるか、容器をのせて0点（風袋ボタン）にしてから量れば、表示値をそのまま入れられます。</li>
-      <li><b>つぎに｜箱ごとに量って数える</b>：はじめに、空の箱・容器の重さ（風袋）を入れます。<b>量るたびに1回だけ引きます。</b>サンプルの個数とは関係ありません。</li>
+      <li><b>つぎに｜箱ごとに量って数える</b>：はじめに、空の箱の重さ（風袋）を入れます。<b>量るたびに1回だけ引きます。</b>サンプルの個数とは関係ありません。</li>
       <li>続けて、箱ごと中身ごと量った表示値を入れて「追加」。<b>その箱の個数</b>が出て、何箱でも<b>合計</b>していきます（この端末内に保存）。</li>
       <li>サンプルも箱に入れたまま量ったときだけ、サンプルの量り方で「<b>箱に入れたまま量った</b>」を選びます（サンプルからも箱の重さを引きます）。</li>
+      <li>シム・薄板などを<b>重ねた厚み</b>で数えるときは、<a href="../shim-count/">厚み数取器（TOOL-56）</a> を使ってください。</li>
     </ol>
     <div class="src">
       <b>計算のしかた</b><br>
@@ -359,10 +364,10 @@
     </div>
     <div class="seghead">サンプルの量り方</div>
     <div class="seg" role="group" aria-label="サンプルの量り方">
-      <button type="button" id="sDirect" class="on">はかりに直接のせた</button>
-      <button type="button" id="sInBox">箱に入れたまま量った</button>
+      <button type="button" id="sDirect" class="on"><svg class="ill" viewBox="0 0 104 40" aria-hidden="true" focusable="false"><rect x="10" y="33" width="84" height="6" rx="1.5" fill="#C9D1D8" stroke="#5B707E" stroke-width="1"/><rect x="15" y="34.6" width="10" height="2.8" rx=".6" fill="#7FC28A"/><rect x="16" y="30" width="72" height="3" fill="#AEB9C2" stroke="#5B707E" stroke-width=".8"/><circle cx="32.5" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="32.5" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="39" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="39" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="45.5" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="45.5" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="52" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="52" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="58.5" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="58.5" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="65" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="65" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="71.5" cy="11.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="71.5" cy="11.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="26" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="26" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="32.5" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="32.5" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="39" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="39" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="45.5" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="45.5" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="52" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="52" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="58.5" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="58.5" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="65" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="65" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="71.5" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="71.5" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="78" cy="16.2" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="78" cy="16.2" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><path d="M19 17H85L80.5 30H23.5Z" fill="#DCEBF7" stroke="#2B6A99" stroke-width="1.2" stroke-linejoin="round"/><text x="52" y="27.4" font-size="9" font-weight="700" fill="#1F4E79" text-anchor="middle">容器</text></svg><span class="lb">はかりに直接のせた</span></button>
+      <button type="button" id="sInBox"><svg class="ill" viewBox="0 0 104 40" aria-hidden="true" focusable="false"><rect x="10" y="33" width="84" height="6" rx="1.5" fill="#C9D1D8" stroke="#5B707E" stroke-width="1"/><rect x="15" y="34.6" width="10" height="2.8" rx=".6" fill="#7FC28A"/><rect x="16" y="30" width="72" height="3" fill="#AEB9C2" stroke="#5B707E" stroke-width=".8"/><circle cx="39" cy="4.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="39" cy="4.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="45.5" cy="4.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="45.5" cy="4.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="52" cy="4.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="52" cy="4.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="58.5" cy="4.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="58.5" cy="4.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><circle cx="65" cy="4.8" r="3.2" fill="#E6EAED" stroke="#4A5A66" stroke-width=".9"/><circle cx="65" cy="4.8" r="1.1" fill="#fff" stroke="#4A5A66" stroke-width=".6"/><path d="M34 5.8L29 1.8M70 5.8L75 1.8" stroke="#8A5A2B" stroke-width="1.2" stroke-linecap="round"/><rect x="34" y="5.8" width="36" height="18.7" fill="#E9CFA3" stroke="#8A5A2B" stroke-width="1.2"/><text x="52" y="15.2" font-size="9.5" font-weight="700" fill="#6B4020" text-anchor="middle">箱</text><path d="M19 17H85L80.5 30H23.5Z" fill="#DCEBF7" stroke="#2B6A99" stroke-width="1.2" stroke-linejoin="round"/><text x="52" y="27.4" font-size="9" font-weight="700" fill="#1F4E79" text-anchor="middle">容器</text></svg><span class="lb">箱に入れたまま量った</span></button>
     </div>
-    <div class="cardnote" style="margin:4px 0 0">容器をのせて0点（風袋ボタン）にしてから量ったときも「はかりに直接のせた」です。箱の重さを引くのは「箱に入れたまま量った」のときだけです。</div>
+    <div class="cardnote" style="margin:4px 0 0"><b>容器をのせて0点（風袋ボタン）にしてから量ったときも「はかりに直接のせた」です。</b>箱の重さを引くのは「箱に入れたまま量った」のときだけです。</div>
     <div class="unitline">
       <span class="lab">単重(1個あたり)</span>
       <span><b id="unitOut">―</b> <span class="unit">g/個</span></span>
@@ -376,12 +381,12 @@
     <div class="cardnote">中身ごと量って「追加」。箱の重さは<b>量るたびに1回だけ</b>引きます。小分けで量るときも同じです。</div>
     <div class="row">
       <span class="badge">3</span>
-      <label for="sTare">箱・容器の重さ<small>風袋。空の箱の重さ（無ければ空のまま）</small></label>
+      <label for="sTare">箱の重さ<small>風袋。空の箱の重さ（無ければ空のまま）</small></label>
       <input id="sTare" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
       <span class="unit">g</span>
     </div>
     <div class="addline">
-      <input class="bigin" id="bIn" type="text" inputmode="decimal" autocomplete="off" placeholder="箱ごとの表示値">
+      <input class="bigin" id="bIn" type="text" inputmode="decimal" autocomplete="off" placeholder="はかりの表示を入力">
       <button class="addbtn" type="button" id="addBtn">追加</button>
     </div>
     <div class="caphint" id="capHint"></div>
@@ -389,7 +394,7 @@
       <thead><tr><th>#</th><th>表示値 g</th><th>中身 g</th><th>個数</th><th></th></tr></thead>
       <tbody id="listBody"></tbody>
     </table>
-    <div class="empty" id="emptyMsg">まだ記録がありません。箱ごと（小分けごと）に表示値を入れて「追加」。</div>
+    <div class="empty" id="emptyMsg">まだ記録がありません。箱ごと（小分けごと）に、はかりの表示を入れて「追加」。</div>
   </div>
 
   <!-- 結果 -->
@@ -503,7 +508,7 @@
     var n=num(state.n), g=num(state.g), t=sampleTare();
     if(!(n>0)||!Number.isInteger(n))return 'サンプル個数を整数で入れてください';
     if(!(g>0))return 'サンプルの重さ（はかりの表示値）を入れてください';
-    if(g<=t)return 'サンプルの重さが箱の重さ以下です。箱ごとの表示値を入れるか、サンプルの量り方を「はかりに直接のせた」にしてください（箱の重さ '+fmtG(t)+' g）';
+    if(g<=t)return 'サンプルの重さが箱の重さ以下です。箱ごと量ったときの、はかりの表示を入れるか、サンプルの量り方を「はかりに直接のせた」にしてください（箱の重さ '+fmtG(t)+' g）';
     return '';
   }
   function tareG(){
@@ -584,7 +589,7 @@
       $('outPcs').textContent='―';
       dev.textContent='';dev.className='devline none';
       if(!u)$('statusTxt').textContent='サンプル(何個で何g)を設定してください';
-      else if(!state.batches.length)$('statusTxt').textContent='箱ごとの表示値を入れて「追加」してください';
+      else if(!state.batches.length)$('statusTxt').textContent='はかりの表示を入れて「追加」してください';
       else $('statusTxt').textContent='';
       $('statusTxt').className='statusTxt';
     }
